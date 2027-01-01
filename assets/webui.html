@@ -110,6 +110,13 @@ dl.kv dd{margin:0;min-width:0;word-break:break-word}
   .snippet-row{flex-direction:column}
   .snippet-row .btn{align-self:flex-end}
 }
+#permissionsForm .check{padding-top:0;font-weight:650}
+#permissionsForm .card{display:flex;flex-direction:column;gap:10px}
+#permissionsForm .grid2{margin:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
+#permissionsForm .form-actions,#aiForm .form-actions:has(#aiSave){position:sticky;bottom:8px;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);z-index:2}
+#permissionsForm .hint{font-size:13px}
+#permissionsForm code{white-space:normal}
+@media(max-width:640px){.grid2,.field-row{grid-template-columns:1fr}.topbar-inner,.topbar-right,.card-head{flex-wrap:wrap}.tab{padding:8px 10px}.card{padding:15px}.brand p{display:none}}
 </style>
 </head>
 <body>
@@ -135,10 +142,12 @@ dl.kv dd{margin:0;min-width:0;word-break:break-word}
     <button class="tab" data-tab="policy" type="button">主人与白名单</button>
     <button class="tab" data-tab="api" type="button">API 接入</button>
     <button class="tab" data-tab="ai" type="button">AI 与回复</button>
+    <button class="tab" data-tab="permissions" type="button">操作权限</button>
     <button class="tab" data-tab="codex" type="button">Codex</button>
   </nav>
 
   <section id="tab-overview" class="panel active">
+    <div class="card card-head"><div><strong id="replyStatus">检查回复方式…</strong><div id="actionSummary" class="hint"></div></div><button id="manageActions" class="btn ghost" type="button">管理操作权限</button></div>
     <div class="stats">
       <div class="stat"><div class="stat-label">OneBot 连接</div><div class="stat-value" id="statConn">—</div></div>
       <div class="stat"><div class="stat-label">机器人 QQ</div><div class="stat-value" id="statSelf">—</div></div>
@@ -364,6 +373,45 @@ dl.kv dd{margin:0;min-width:0;word-break:break-word}
     </div>
   </section>
 
+  <section id="tab-permissions" class="panel">
+    <div class="card">
+      <div class="card-head"><h2>AI 操作权限</h2><span id="accessCount" class="pill"></span></div>
+      <p class="muted">以下开关控制自动回复桥和 assistant_action。完整 MCP 客户端原有的工具权限需单独管理。主人私聊指令需启动桥接进程并启用「主人私聊指令」。</p>
+      <p class="hint" id="accessNotice" role="status"></p>
+    </div>
+    <form id="permissionsForm">
+      <div class="grid2">
+        <div class="card">
+          <label class="field check"><input type="checkbox" id="desktop">电脑操作 · 主人私聊</label>
+          <span class="hint">查看系统状态、磁盘空间、Node 版本，或打开计算器、记事本、文件管理器。每次执行前，主人需在 60 秒内回复确认码。</span>
+          <code>/电脑 计算器</code>
+          <code>/电脑 Node版本</code>
+        </div>
+        <div class="card">
+          <label class="field check"><input type="checkbox" id="poke_send">允许 AI 主动戳一戳</label>
+          <span class="hint">只戳当前消息的发送者，同一会话每人间隔 15 秒。接收戳一戳仍由「AI 与回复」控制。</span>
+          <code>/戳我</code>
+        </div>
+        <div class="card">
+          <label class="field check"><input type="checkbox" id="zone_read">浏览 QQ 空间 · 主人私聊</label>
+          <span class="hint">读取最近 5 条好友动态的文字。用自然语言请求总结时，正文会交给配置的模型。直接指令只返回摘录。</span>
+          <code>/空间</code>
+        </div>
+        <div class="card">
+          <label class="field check"><input type="checkbox" id="zone_post">发布说说 · 主人私聊</label>
+          <span class="hint">可以让 AI 起草，也可直接指定正文。检查预览和可见范围后，回复 /确认 六位码 或 /取消 六位码。</span>
+          <label class="field"><span class="field-label">发布范围</span><select id="zone_visibility"><option value="64">仅自己可见</option><option value="4">好友可见</option></select></label>
+          <code>/发说说 今天完成了一个小目标。</code>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button id="accessSave" class="btn primary" type="submit" disabled>保存权限</button>
+        <button id="accessReset" class="btn ghost" type="button">撤销编辑</button>
+        <button id="accessOff" class="btn ghost" type="button">立即关闭全部</button>
+        <span id="accessDirty" class="hint" aria-live="polite"></span>
+      </div>
+    </form>
+  </section>
   <section id="tab-codex" class="panel">
     <div class="card">
       <h2>给 Codex 使用（MCP）</h2>
@@ -441,6 +489,7 @@ dl.kv dd{margin:0;min-width:0;word-break:break-word}
   function showTab(name) {
     document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
     document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + name));
+    if (name !== 'api' && state.tokenVisible) { state.tokenVisible = false; renderApi(); }
     if (name === 'overview') loadMessages();
     if (name === 'codex') loadCodex();
   }
@@ -479,6 +528,7 @@ dl.kv dd{margin:0;min-width:0;word-break:break-word}
   function fillPolicyForm() {
     const s = state.settings; if (!s) return;
     const p = s.policy || {};
+    policyDirty = false;
     $('fOwner').value = (p.owner_qq || []).join(', ');
     $('fUsers').value = (p.user_whitelist || []).join(', ');
     $('fGroups').value = (p.group_whitelist || []).join(', ');
@@ -495,6 +545,7 @@ dl.kv dd{margin:0;min-width:0;word-break:break-word}
       renderWhitelist();
       fillPolicyForm();
       fillAIForm();
+      fillAccess();
       renderApi();
     } catch (e) { toast('加载设置失败：' + e.message, 'bad'); }
   }
@@ -507,6 +558,8 @@ dl.kv dd{margin:0;min-width:0;word-break:break-word}
         owner_qq: p.owner_qq, user_whitelist: p.user_whitelist, group_whitelist: p.group_whitelist,
         kicked_groups: p.kicked_groups, allow_all_users: p.allow_all_users, allow_all_groups: p.allow_all_groups, rules: p.rules,
       };
+      state.settings.listener_active = p.listener_active;
+      renderAccess();
       applyConnection({ connected: p.connected, self_qq: p.self_qq, blocked_events: p.blocked_events });
       renderWhitelist();
     } catch (e) { /* transient poll error */ }
@@ -546,6 +599,57 @@ dl.kv dd{margin:0;min-width:0;word-break:break-word}
     }
   }
 
+  const accessKeys = ['desktop','poke_send','zone_read','zone_post'];
+  let accessDirty = false, policyDirty = false;
+  $('manageActions').onclick = () => showTab('permissions');
+  function renderAccess() {
+    const s = state.settings;
+    if (!s) return;
+    const count = accessKeys.filter(k => s.ai[k]).length;
+    setText('replyStatus', s.listener_active ? 'Agent 已接管实时回复' : s.ai.enabled ? '模型自动回复已开启（连接需单独测试）' : '模型自动回复已暂停');
+    setText('actionSummary', '已保存的操作权限 ' + count + ' / 4 · ' + (s.ai.owner_agent ? '主人私聊交给 Agent' : '主人私聊跟随普通回复'));
+    setText('accessNotice', !s.policy.owner_qq?.length ? '尚未设置主人，请先到「主人与白名单」配置。' :
+      !s.ai.commands ? '主人指令已关闭，直接指令不可用。' : '仅主人好友私聊可以授权电脑操作和发布说说。保存权限会取消本服务待确认的请求。');
+  }
+  function updateAccess() {
+    const ai = state.settings?.ai;
+    if (!ai) return;
+    $('zone_visibility').disabled = !$('zone_post').checked;
+    accessDirty = accessKeys.some(k => !!ai[k] !== $(k).checked) || Number($('zone_visibility').value) !== (ai.zone_visibility || 64);
+    setText('accessCount', accessKeys.filter(k => $(k).checked).length + ' / 4 已选择');
+    setText('accessDirty', accessDirty ? '尚未保存' : '与已保存设置一致');
+    $('accessSave').disabled = !accessDirty;
+    $('accessReset').disabled = !accessDirty;
+  }
+  function fillAccess() {
+    const ai = state.settings.ai;
+    for (const k of accessKeys) $(k).checked = !!ai[k];
+    $('zone_visibility').value = String(ai.zone_visibility || 64);
+    renderAccess(); updateAccess();
+  }
+  async function saveAccess(off) {
+    if (!state.settings) return;
+    if (off && !confirm('立即关闭全部四项权限并取消待确认操作？')) return;
+    const body = { zone_visibility: off ? 64 : Number($('zone_visibility').value) };
+    for (const k of accessKeys) body[k] = !off && $(k).checked;
+    const controls = Array.from($('permissionsForm').elements);
+    controls.forEach(el => el.disabled = true);
+    try {
+      const r = await api('/permissions', { method: 'POST', body });
+      state.settings.ai = r.ai;
+      fillAccess();
+      toast(off ? '已关闭全部操作权限' : '权限已保存', 'ok');
+    } catch (e) { toast('保存失败：' + e.message,'bad'); }
+    finally { controls.forEach(el => el.disabled = false); updateAccess(); }
+  }
+  $('permissionsForm').onchange = updateAccess;
+  $('permissionsForm').onsubmit = e => { e.preventDefault(); saveAccess(false); };
+  $('accessOff').onclick = () => saveAccess(true);
+  $('accessReset').onclick = fillAccess;
+  $('policyForm').oninput = () => { policyDirty = true; };
+  window.addEventListener('beforeunload', e => {
+    if (dirty || accessDirty || policyDirty) { e.preventDefault(); e.returnValue = ''; }
+  });
   // ---------- policy form ----------
   $('policyForm').addEventListener('submit', async (ev) => {
     ev.preventDefault();
@@ -556,7 +660,7 @@ dl.kv dd{margin:0;min-width:0;word-break:break-word}
         body: { owner_qq: $('fOwner').value, user_whitelist: $('fUsers').value, group_whitelist: $('fGroups').value },
       });
       state.settings.policy = j.policy;
-      renderWhitelist(); fillPolicyForm();
+      renderWhitelist(); fillPolicyForm(); renderAccess();
       toast('白名单已保存并立即生效', 'ok');
     } catch (e) { toast('保存失败：' + e.message, 'bad'); }
     finally { btn.disabled = false; }
@@ -570,9 +674,9 @@ dl.kv dd{margin:0;min-width:0;word-break:break-word}
     setText('apiMcpUrl', origin + '/mcp');
     setText('apiRestBase', origin + '/api');
     setText('apiToken', state.tokenVisible ? token : maskToken(token));
-    setText('apiWebui', BASE_PATH);
+    setText('apiWebui', state.tokenVisible ? BASE_PATH : '/login/<隐藏>/');
     const owner = (state.settings && state.settings.policy.owner_qq && state.settings.policy.owner_qq[0]) || '10001';
-    const auth = 'Authorization: Bearer ' + token;
+    const auth = 'Authorization: Bearer ' + (state.tokenVisible ? token : '<TOKEN>');
     $('curlPolicy').textContent = 'curl -H "' + auth + '" ' + origin + '/api/policy';
     $('curlMessages').textContent = 'curl -H "' + auth + '" "' + origin + '/api/messages?limit=20&include_self=true"';
     const sendBody = JSON.stringify({ target: 'qq:' + owner, text: '你好，来自 qq2gpt API' });
@@ -592,7 +696,7 @@ dl.kv dd{margin:0;min-width:0;word-break:break-word}
   }
   $('newAgentToken').onclick = () => agentToken(false);
   $('dropAgentToken').onclick = () => agentToken(true);
-  $('copyAgentRules').onclick = () => copyText("请立即切换到 QQ 实时接管模式。结束旧的 owner_wait 等待，不再调用它，不沿用它的 since 或 latest_seq。旧的“内置回复开启就不发言”规则作废。\n\n先检查 qq2gpt 的 whoami、get_agent_context、agent_wait 和 send_text。已有有效的 agent_wait 游标时继续用它，否则第一次调用 agent_wait({\"wait_seconds\":0})，拿到 cursor 才算接管。若没有 agent_wait，刷新 MCP 工具列表，或按 QQ-Tools-GPT提示词.md 用本机 scripts/agent-call.mjs 调用，不要退回 owner_wait。无法接管时明确报告错误。\n\n持续循环：调用 agent_wait({\"cursor\":\"上次的完整 cursor\",\"wait_seconds\":20})。messages 为空也立即用新 cursor 继续。有消息时先读取 get_agent_context，按 persona、policy、reply_policy 和图片权限处理。每条允许的正常私聊都要回复，智能选择性静默只适用于群聊。你自己生成回复，不依赖内置模型。接管成功后，即使 ai.enabled=true 或 ai.owner_agent=false，也不能因此跳过回复。符合条件时先调用 send_text({\"target\":m.chat,\"text\":\"实际回复内容\"})，确认 sent=true 后再继续等待。不要只在客户端输出答案。发送失败就报告错误，不要假装成功或盲目重发。\n\n只回复接管后收到的新消息，不补发历史，不发上线广播。保留本地指令，不改项目或设置，不读取密钥。不要在初始化、空等待或一次回复后结束。收到我要求停止时用当前游标调用 agent_wait 并设 stop=true。");
+  $('copyAgentRules').onclick = () => copyText("请立即切换到 QQ 实时接管模式。涉及电脑操作、戳人、浏览动态或发说说，按 ai 授权使用 assistant_action，传入收到的 seq 和 kind（desktop、poke、feed、post）。电脑操作或说说正文填入 value，只能请求主人私聊确认，禁止代为确认或自行执行命令。结束旧的 owner_wait 等待，不再调用它，不沿用它的 since 或 latest_seq。旧的“内置回复开启就不发言”规则作废。\n\n先检查 qq2gpt 的 whoami、get_agent_context、agent_wait 和 send_text。已有有效的 agent_wait 游标时继续用它，否则第一次调用 agent_wait({\"wait_seconds\":0})，拿到 cursor 才算接管。若没有 agent_wait，刷新 MCP 工具列表，或按 QQ-Tools-GPT提示词.md 用本机 scripts/agent-call.mjs 调用，不要退回 owner_wait。无法接管时明确报告错误。\n\n持续循环：调用 agent_wait({\"cursor\":\"上次的完整 cursor\",\"wait_seconds\":20})。messages 为空也立即用新 cursor 继续。有消息时先读取 get_agent_context，按 persona、policy、reply_policy 和图片权限处理。每条允许的正常私聊都要回复，智能选择性静默只适用于群聊。你自己生成回复，不依赖内置模型。接管成功后，即使 ai.enabled=true 或 ai.owner_agent=false，也不能因此跳过回复。符合条件时先调用 send_text({\"target\":m.chat,\"text\":\"实际回复内容\"})，确认 sent=true 后再继续等待。不要只在客户端输出答案。发送失败就报告错误，不要假装成功或盲目重发。\n\n只回复接管后收到的新消息，不补发历史，不发上线广播。保留本地指令，不改项目或设置，不读取密钥。不要在初始化、空等待或一次回复后结束。收到我要求停止时用当前游标调用 agent_wait 并设 stop=true。");
   // ---------- AI tab ----------
   function updateAiBase() {
     const prov = $('aiProvider').value;
@@ -706,7 +810,7 @@ dl.kv dd{margin:0;min-width:0;word-break:break-word}
     try {
       const j = await api('/ai-config', { method: 'POST', body: aiFormBody() });
       state.settings.ai = j.ai;
-      fillAIForm(); renderApi();
+      fillAIForm(); renderAccess(); renderApi();
       toast('配置已保存，运行中的桥将在下一批消息前应用', 'ok');
     } catch (e) { toast('保存失败：' + e.message, 'bad'); }
     finally { btn.disabled = false; }
@@ -766,7 +870,7 @@ dl.kv dd{margin:0;min-width:0;word-break:break-word}
   });
 
   // ---------- boot ----------
-  $('refreshBtn').addEventListener('click', async () => { if (dirty && !confirm('刷新将丢弃尚未保存的 AI 设置，继续吗？')) return; await loadSettings(); await loadCodex(); await loadMessages(); toast('已刷新', 'ok'); });
+  $('refreshBtn').addEventListener('click', async () => { if ((dirty || accessDirty || policyDirty) && !confirm('刷新将丢弃未保存的设置，继续吗？')) return; await loadSettings(); await loadCodex(); await loadMessages(); toast('已刷新', 'ok'); });
   $('msgRefresh').addEventListener('click', () => loadMessages());
   $('loginLink').href = BASE_PATH + 'login';
   loadSettings();

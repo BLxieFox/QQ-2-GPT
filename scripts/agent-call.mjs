@@ -3,7 +3,7 @@
 import { loadEnvFile } from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-const allowed = new Set(['get_agent_context', 'whoami', 'agent_wait', 'send_text', 'owner_send', 'view_image']);
+const allowed = new Set(['assistant_action', 'get_agent_context', 'whoami', 'agent_wait', 'send_text', 'owner_send', 'view_image']);
 async function call() {
   const name = process.argv[2];
   if (!allowed.has(name)) throw new Error('Unsupported tool');

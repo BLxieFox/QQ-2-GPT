@@ -27,6 +27,8 @@ const hist = [
 function reply(action: string, params: any) {
   switch (action) {
     case 'get_login_info': return { user_id: 99999, nickname: 'Me' };
+    case 'get_qzone_feeds': return { feeds: [{ content: '晚霞', html: 'should-not-leak' }, { content: '云' }] };
+    case 'send_qzone_msg': return { tid: 'mock-only' };
     case 'get_status': return { online: true, good: true };
     case 'get_friend_list': return friends;
     case 'get_group_list': return groups;
@@ -571,4 +573,108 @@ test('local fallback client maintains cursor between separate calls', async () =
   const next = await run({ cursor: init.cursor, wait_seconds: 0 });
   assert.deepEqual(next.messages, []);
   assert.ok((await run({ cursor: next.cursor, stop: true })).stopped);
+});
+
+let actionId = 60000;
+async function incomingAction(value: string, extra: Record<string,any> = {}) {
+  const { onebot } = await import('../onebot.js');
+  const message_id = ++actionId;
+  const ready = onebot.waitFor(m => m.message_id === message_id, 1500);
+  sock!.send(JSON.stringify({ post_type:'message', self_id:99999, time:Math.floor(Date.now()/1000),
+    message_type:'private', sub_type:'friend', user_id:10001, message_id,
+    message:[{type:'text', data:{text:value}}], ...extra }));
+  const e = await ready;
+  assert.ok(e);
+  return e._seq;
+}
+async function permissions(extra: Record<string,any> = {}) {
+  return fetch(base + '/api/' + MCP_TOKEN + '/permissions', { method:'POST', body:JSON.stringify({
+    desktop:true, zone_read:true, zone_post:true, zone_visibility:64, poke_send:true, ...extra
+  }) });
+}
+const requestAction = (seq:number, kind:string, value?:string) => callTool('assistant_action', {seq,kind,value});
+const notices = () => calls.filter(c=>c.action==='send_msg').map(c=>String(c.params.message[0].data.text));
+async function waitResult(phrase: string) {
+  for (let i=0; i<80; ++i) {
+    if (notices().at(-1)?.includes(phrase)) return;
+    await new Promise(r => setTimeout(r,25));
+  }
+  assert.fail('No result: '+phrase);
+}
+const code = () => /\/确认 (\d{6})/.exec(notices().at(-1)!)![1];
+
+test('desktop requires genuine private owner request, fixed command, new confirmation and single use', async () => {
+  await permissions({desktop:false});
+  assert.ok((await requestAction(await incomingAction('test'), 'desktop','Node版本')).isError);
+  assert.equal((await permissions({ zone_visibility:1 })).status,400);
+  assert.equal((await permissions()).status,200);
+  for (const extra of [{message_type:'group',group_id:20001},{user_id:10003},{sub_type:'group'},{time:1}]) {
+    assert.ok((await requestAction(await incomingAction('test',extra), 'desktop','Node版本')).isError);
+  }
+  assert.ok((await requestAction(await incomingAction('test'), 'desktop','Node版本 --extra')).isError);
+  const seq=await incomingAction('版本');
+  assert.ok(JSON.parse(text(await requestAction(seq,'desktop','Node版本'))).pending);
+  const token=code(), initial=notices().length;
+  await incomingAction('/确认 '+token,{message_type:'group',group_id:20001});
+  await incomingAction('/确认 '+token,{user_id:10003});
+  await incomingAction('/确认 000000');
+  assert.equal(notices().length,initial);
+  await incomingAction('/确认 '+token);
+  await waitResult('Node.js '+process.version);
+  await incomingAction('/确认 '+token);
+  assert.equal(notices().length,initial+1);
+  assert.ok((await requestAction(seq,'desktop','Node版本')).isError);
+});
+
+test('Qzone feed returns bounded text and posting requires matching approval, scope and current permission', async () => {
+  const feed=await requestAction(await incomingAction('动态'),'feed');
+  assert.equal(JSON.parse(text(feed)).summary,'1. 晚霞\n2. 云');
+  const group={message_type:'group',group_id:20001};
+  assert.ok((await requestAction(await incomingAction('动态',group),'feed')).isError);
+  assert.ok((await requestAction(await incomingAction('发布',group),'post','内容')).isError);
+  const posts=()=>calls.filter(c=>c.action==='send_qzone_msg');
+  await requestAction(await incomingAction('发布'),'post','取消这条');
+  await incomingAction('/取消 '+code());
+  await waitResult('已取消');
+  await requestAction(await incomingAction('发布'),'post','禁止发送');
+  const old=code();
+  await permissions({zone_post:false});
+  await incomingAction('/确认 '+old);
+  assert.equal(posts().length,0);
+  await permissions({zone_visibility:4});
+  const r=await requestAction(await incomingAction('发布'),'post','今天很好');
+  assert.ok(!r.isError);
+  assert.match(notices().at(-1)!,/好友可见.*今天很好/s);
+  assert.equal(posts().length,0);
+  await incomingAction('/确认 '+code());
+  await waitResult('已接受发布请求');
+  assert.deepEqual(posts().map(c=>c.params),[{content:'今天很好',ugc_right:4}]);
+});
+
+test('active poke targets event sender, with cooldown and explicit opt-out', async () => {
+  const group={message_type:'group',group_id:20001};
+  const seq=await incomingAction('戳',group);
+  const r=await callTool('assistant_action',{ seq,kind:'poke',user_id:10003,group_id:20009 });
+  assert.ok(!r.isError,text(r));
+  assert.deepEqual(calls.at(-1),{action:'group_poke',params:{user_id:10001,group_id:20001}});
+  assert.ok((await requestAction(await incomingAction('戳',group),'poke')).isError);
+  assert.ok(!(await requestAction(await incomingAction('戳'),'poke')).isError);
+  assert.equal(calls.at(-1)!.action,'friend_poke');
+  await permissions({poke_send:false});
+  assert.ok((await requestAction(await incomingAction('戳',{user_id:10003}),'poke')).isError);
+});
+
+test('expired desktop approvals never execute and scoped clients cannot manage permissions', async () => {
+  const agent = await (await fetch(base + '/api/' + MCP_TOKEN + '/owner-token', { method:'POST',body:'{}' })).json();
+  const bad = await fetch(base + '/api/permissions', { method:'POST',headers:{authorization:'Bearer '+agent.token},body:'{}' });
+  assert.equal(bad.status,401);
+  await permissions();
+  await requestAction(await incomingAction('状态'),'desktop','系统状态');
+  const next=code();
+  const real=Date.now;
+  try {
+    Date.now=()=>real()+61000;
+    await incomingAction('/确认 '+next);
+    await waitResult('授权已过期');
+  } finally { Date.now=real; }
 });

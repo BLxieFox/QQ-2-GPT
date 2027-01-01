@@ -8,6 +8,7 @@ import { onebot } from './onebot.js';
 let file: string | undefined;
 let previous: string | undefined;
 const fields = [
+  'AI_DESKTOP', 'AI_POKE_SEND', 'AI_ZONE_READ', 'AI_ZONE_POST', 'AI_ZONE_VISIBILITY',
   'AI_PERSONA_B64', 'AI_SYSTEM_PROMPT', 'AI_COMMANDS', 'AI_ENABLED', 'AI_OWNER_AGENT',
   'AI_POKE', 'AI_GROUP_MODE', 'AI_KEYWORDS', 'AI_MENTION_SENDER', 'AI_SEND_IMAGES',
   'AI_DRAW', 'AI_VISION', 'AI_THINK', 'AI_TIMEOUT_MS', 'AI_SPLIT_SIZE', 'AI_SPLIT_DELAY_MS',

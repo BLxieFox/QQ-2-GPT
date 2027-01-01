@@ -5,6 +5,6 @@ export function personaFrom(env: NodeJS.ProcessEnv): string {
 }
 
 export function ownerCommand(text: string) {
-  const match = /^\/(state|log|help|reset)(?:\s+([\s\S]*))?$/i.exec(text.trim());
+  const match = /^\/(state|log|help|reset|电脑|确认|取消|空间|发说说|戳我)(?:\s+([\s\S]*))?$/i.exec(text.trim());
   return match ? { name: match[1].toLowerCase(), arg: match[2] || '' } : undefined;
 }

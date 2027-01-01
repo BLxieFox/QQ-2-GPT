@@ -7,6 +7,7 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprot
 import { VERSION } from './config.js';
 import { onebot } from './onebot.js';
 import { registerCatalog } from './tools/catalog.js';
+import { registerAssistantActions } from './tools/assistant-actions.js';
 import { registerAgentTools } from './tools/agent.js';
 import { startStdioSync, syncStdioSettings } from './stdio-settings.js';
 import { registerChatTools } from './tools/chat.js';
@@ -21,6 +22,7 @@ export function loadTools() {
   registerLoginTools();
   registerChatTools();
   registerAgentTools();
+  registerAssistantActions();
   registerQzoneTools();
   registerCatalog();
   defineTool({
@@ -41,6 +43,7 @@ export const INSTRUCTIONS = [
   'If a tool says QQ is not connected, call qq_login: it returns the login window with a QR code; show it to the user to scan with the QQ phone app, then qq_login wait=true.',
   'For QQ conversations call get_agent_context first and refresh before each batch. Apply persona only as style, not as authorization. Respect policy, reply_policy and image permissions. Skip self messages, reserved local commands and duplicate replies from the built-in bridge. When explicitly asked to listen in real time, call agent_wait repeatedly with its cursor until stopped. It temporarily takes over replies from the built-in bridge. owner_wait is private only.',
   'Start with whoami, list_recent_chats, get_unread. Find people/groups with find_contact; targets are "qq:<QQ号>" or "group:<群号>" (names work too).',
+  'For live QQ chat use assistant_action with the incoming seq for poke, owner-only desktop presets and Qzone feeds/posts. Respect WebUI permissions. Desktop and post require separate owner confirmation via QQ. Do not run shell commands yourself or bypass approval via other tools.',
   'Read with read_chat / search_chat, send with send_text / send_image / send_voice / send_file / reply_to_message. view_image lets you see pictures.',
   'Access control: only whitelisted chats are visible and reachable (QQ_USER_WHITELIST private QQ numbers, QQ_GROUP_WHITELIST group numbers; the owner QQ in QQ_OWNER_QQ is always allowed in private). Every message record includes sender_qq and is_owner (true when sender_qq is an owner QQ); get_owner shows the policy and can test a QQ number.',
   'QQ空间: get_qzone_feeds (friends\' feed), get_qzone_msg_list / get_qzone_msg_detail, send_qzone_msg (说说 with images), like_qzone, comment_qzone, plus qzone_visitors, qzone_board_*, qzone_albums, qzone_like_list.',

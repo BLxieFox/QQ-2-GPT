@@ -1,4 +1,6 @@
 /* Plain JSON HTTP API for AI clients that do not speak MCP (OpenAI function calling, curl, n8n…). */
+import { clearProposals } from '../tools/assistant-actions.js';
+import { currentListener } from '../agent-live.js';
 import { randomBytes } from 'node:crypto';
 import { personaFrom } from '../commands.js';
 import { replySettings } from '../agent-settings.js';
@@ -130,6 +132,7 @@ const HELP = {
     'GET /policy': 'Owner QQ, whitelist rules, connection status and how many events were blocked.',
     'POST /policy': '{owner_qq?, user_whitelist?, group_whitelist?} → update owner/whitelist live and persist to .env (WebUI).',
     'GET /settings': 'WebUI state: policy, connection, AI bridge settings (key masked), env/Codex config paths.',
+    'POST /permissions': '{desktop, poke_send, zone_read, zone_post, zone_visibility: 4|64} → save scoped actions and revoke pending approvals.',
     'POST /ai-config': '{provider, base_url?, model, api_key?, clear_api_key?, vision?, timeout_ms?} → write AI bridge settings to .env.',
     'POST /ai-test': '{provider, base_url?, model?, api_key?} → probe the model endpoint (GET /models or /api/tags).',
     'GET /codex': 'Codex MCP config snippets (Streamable HTTP + stdio) and target config.toml path.',
@@ -163,7 +166,7 @@ export async function handleApi(route: string, req: http.IncomingMessage, res: h
     }
 
     if (route === '/policy' && method === 'GET') {
-      json(res, 200, { ok: true, ...policySummary(), latest_seq: onebot.latestSeq(), connected: onebot.connected, self_qq: onebot.selfId, blocked_events: onebot.blockedEvents });
+      json(res, 200, { ok: true, ...policySummary(), listener_active: !!currentListener(), latest_seq: onebot.latestSeq(), connected: onebot.connected, self_qq: onebot.selfId, blocked_events: onebot.blockedEvents });
       return true;
     }
 
@@ -191,6 +194,7 @@ export async function handleApi(route: string, req: http.IncomingMessage, res: h
         version: VERSION,
         policy: policySummary(),
         connection: { connected: onebot.connected, self_qq: onebot.selfId ?? null, blocked_events: onebot.blockedEvents },
+        listener_active: !!currentListener(),
         agent_token_set: !!process.env.OWNER_AGENT_TOKEN,
         ai: aiSettings(),
         paths: { env_file: envFilePath(), codex_config: codexConfigPath() },
@@ -208,6 +212,7 @@ export async function handleApi(route: string, req: http.IncomingMessage, res: h
           groupWhitelist: body.group_whitelist ?? body.groupWhitelist,
         });
       } catch (e) { json(res, 400, { ok: false, error: errText(e) }); return true; }
+      clearProposals();
       const p = policySummary();
       const file = envFilePath();
       try {
@@ -221,6 +226,21 @@ export async function handleApi(route: string, req: http.IncomingMessage, res: h
         return true;
       }
       json(res, 200, { ok: true, policy: p, env_file: file });
+      return true;
+    }
+
+    if (route === '/permissions' && method === 'POST') {
+      const b = await readJson(req);
+      const flags = ['desktop','poke_send','zone_read','zone_post'];
+      if (!b || flags.some(k => typeof b[k] !== 'boolean') || ![4,64].includes(b.zone_visibility)) {
+        json(res, 400, { ok: false, error: '请检查所有授权开关和可见范围' }); return true;
+      }
+      const updates: Record<string,string> = { AI_ZONE_VISIBILITY: String(b.zone_visibility) };
+      for (const k of flags) updates['AI_' + k.toUpperCase()] = b[k] ? '1' : '0';
+      updateEnvFile(envFilePath(), updates);
+      Object.assign(process.env, updates);
+      clearProposals();
+      json(res, 200, { ok: true, ai: aiSettings() });
       return true;
     }
 

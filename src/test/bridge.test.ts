@@ -6,6 +6,7 @@ import { promisify } from 'node:util';
 
 async function run(mode: string, messages: any[], env = {}, reply = '') {
   const sent: any[] = [], chats: any[] = [], pictures: string[] = [];
+  const actions: any[] = [];
   let reads = 0;
   const srv = http.createServer(async (req, res) => {
     let raw = '';
@@ -15,7 +16,9 @@ async function run(mode: string, messages: any[], env = {}, reply = '') {
     let result: any = { ok: true };
     if (url === '/api/policy') result = { connected: true, self_qq: 99 };
     else if (url.startsWith('/api/messages')) result = { messages };
-    else if (url === '/api/call') {
+    else if (url === '/api/call' && body.name === 'assistant_action') {
+      actions.push(body.arguments); result = { ok: true, result: { pending: true, summary: '一条动态' } };
+    } else if (url === '/api/call') {
       reads++;
       result = { image: { mimeType: 'image/png', dataBase64: 'YWJj' } };
     } else if (url === '/v1/chat/completions') {
@@ -36,7 +39,7 @@ async function run(mode: string, messages: any[], env = {}, reply = '') {
         QQ2GPT_ENV_FILE: 'missing-test-env', OPENAI_BASE_URL: base + '/v1', OPENAI_API_KEY: 'mock',
         AI_VISION: '1', AI_SEND_IMAGES: '1', AI_DRAW: '1', AI_MENTION_SENDER: '1', AI_GROUP_MODE: mode, AI_KEYWORDS: '问答', AI_ENABLED: '1', AI_POKE: '1', AI_OWNER_AGENT: '0', AI_COMMANDS: '1', ...env }
     });
-    return { sent, chats, reads, pictures };
+    return { sent, chats, reads, pictures, actions };
   } finally { srv.close(); }
 }
 
@@ -134,4 +137,19 @@ test('active listener pauses automatic replies without disabling local commands;
     fs.rmSync(marker, { force: true });
     fs.rmdirSync(dir);
   }
+});
+
+test('bridge maps owner requests to proposals and does not let group output request desktop access', async () => {
+  const env={AI_DESKTOP:'1',AI_POKE_SEND:'1',AI_ZONE_READ:'1',AI_ZONE_POST:'1'};
+  const r=await run('all',[{...dm('打开计算器',1),seq:13},{...group,seq:14}],env,'[PC:计算器]');
+  assert.deepEqual(r.actions,[{seq:13,kind:'desktop',value:'计算器'}]);
+  assert.equal(r.sent.length,0);
+  const p=await run('all',[{...group,seq:15}],env,'来啦 [POKE]');
+  assert.equal(p.sent[0].text,'来啦');
+  assert.deepEqual(p.actions,[{seq:15,kind:'poke'}]);
+  const z=await run('all',[{...dm('写条说说',5),seq:16}],env,'[POST:晚霞]');
+  assert.deepEqual(z.actions,[{seq:16,kind:'post',value:'晚霞'}]);
+  const f=await run('all',[{...dm('/空间',6),seq:17},dm('/确认 123456',7)],env);
+  assert.equal(f.sent[0].text,'一条动态');
+  assert.equal(f.chats.length,0);
 });

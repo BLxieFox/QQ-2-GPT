@@ -6,6 +6,11 @@ export const defaultPersona = '你是 QQ 聊天助手，用简体中文简短自
 export function replySettings(env: NodeJS.ProcessEnv) {
   return {
     ...replyOptions(env),
+    desktop: env.AI_DESKTOP === '1',
+    poke_send: env.AI_POKE_SEND === '1',
+    zone_read: env.AI_ZONE_READ === '1',
+    zone_post: env.AI_ZONE_POST === '1',
+    zone_visibility: env.AI_ZONE_VISIBILITY === '4' ? 4 : 64,
     commands: env.AI_COMMANDS !== '0',
     enabled: env.AI_ENABLED !== '0',
     owner_agent: env.AI_OWNER_AGENT === '1',
