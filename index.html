@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QQ-2-GPT · 让 QQ 接上你的 AI</title>
+<meta name="description" content="Windows 原生桌面工具，连接 OneBot、模型 API 与 MCP Agent。下载 QQ-2-GPT，查看 104 秒配置演示和逐步手册。">
+<meta name="theme-color" content="#03090f"><meta property="og:image" content="https://blxiefox.github.io/QQ-2-GPT/poster.webp">
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header><div class="wrap bar"><a class="logo" href="#top"><img src="mark.svg" width="32" height="32" alt="">QQ-2-GPT</a>
+<nav id="links"><a href="#product">功能</a><a href="#film">演示</a><a href="#docs">配置手册</a><a href="#faq">常见问题</a><a href="https://github.com/BLxieFox/QQ-2-GPT">GitHub ↗</a></nav>
+<a class="smallbtn" href="#download">下载 <span>↓</span></a><button id="menu" aria-expanded="false" aria-controls="links" aria-label="导航菜单">☰</button></div><div id="progress"></div></header>
+<main id="top">
+<section class="hero"><canvas aria-hidden="true" id="sky"></canvas><div class="wrap stage">
+<div class="visual" aria-hidden="true"><div class="ring"></div><div class="ring two"></div>
+<video id="orb" muted playsinline loop preload="none" poster="orbit.webp" src="orbit.mp4"></video>
+<span class="node first">01 &nbsp; OneBot</span><span class="node second">02 &nbsp; MCP</span></div>
+<div class="intro"><div class="eyebrow"><i></i> WINDOWS x64 <em></em> v0.3.0</div>
+<h1>让 QQ 接上<br><strong>你的 AI<span>。</span></strong></h1>
+<p>在一个桌面窗口里接入模型或本机 Agent。<br>谁能说话，何时回复，能做什么，都由你设定。</p>
+<div class="actions"><a class="btn primary download" href="https://github.com/BLxieFox/QQ-2-GPT/releases/download/v0.3.0/QQ-2-GPT.exe"><svg viewBox="0 0 18 18" width="17" height="17" fill="currentColor"><path d="M0 0h8v8H0zm10 0h8v8h-8zM0 10h8v8H0zm10 0h8v8h-8z"/></svg>下载 Windows 版</a>
+<a href="#film" class="btn" id="watch"><span class="play">▶</span> 观看演示 <small>01:44</small></a></div>
+<div class="sub">免费使用 · 单文件启动 · 需自备 OneBot v11 客户端</div></div>
+<div class="bottom"><a href="#product"><span>↓</span> 向下探索</a><button id="motion">暂停动效 Ⅱ</button></div></div></section>
+<section id="product" class="wrap block reveal">
+<div class="eyebrow">01 &nbsp; / &nbsp; DESKTOP</div><h2>对话在 QQ，<br>设置在<span>你手里。</span></h2>
+<div class="showcase"><div id="tabs" aria-label="界面预览">
+<button class="tab active" data-img="home" aria-pressed="true">服务概览<p>查看 OneBot 在线状态，联动启动本机 NapCat，集中管理 API 和 MCP 服务。</p></button>
+<button class="tab" data-img="persona" aria-pressed="false">模型与回复<p>设置人设、分段间隔与回复方式。群聊可以只响应 @，也可以按关键词触发。</p></button>
+<button class="tab" data-img="rules" aria-pressed="false">行为控制<p>按分组查找工具，逐项调整开关。操作权限单独管理，保留主人确认。</p></button>
+<button class="tab" data-img="agent" aria-pressed="false">Agent 接入<p>复制接入提示词或 MCP 配置，让本机客户端按白名单接管消息。</p></button>
+</div><div class="frame"><div class="chrome"><b></b><b></b><b></b> QQ-2-GPT &nbsp; / &nbsp; 演示数据</div><button id="preview" aria-label="放大界面"><img id="shot" src="home.webp" width="1534" height="1105" alt="服务概览"></button></div></div></section>
+<section id="film" class="wrap block reveal"><div class="eyebrow">02 &nbsp; / &nbsp; WALKTHROUGH</div>
+<h2>从登录到<span>第一条回复。</span></h2><p>104 秒实操演示 · 点击章节可直接跳到对应步骤。</p>
+<video id="guide" controls playsinline preload="none" src="guide.mp4" poster="poster.webp" aria-label="QQ-2-GPT 配置与使用教程，内嵌中文字幕"><track kind="captions" src="guide.vtt" srclang="zh" label="简体中文"></video>
+<div class="chapters"><button data-t="0">00:00 <b>开始</b></button><button data-t="12">00:12 <b>登录</b></button><button data-t="27">00:27 <b>白名单</b></button><button data-t="34">00:34 <b>模型</b></button><button data-t="56">00:56 <b>权限</b></button><button data-t="68">01:08 <b>Agent</b></button><button data-t="83">01:23 <b>验证</b></button></div>
+</section>
+<section class="wrap block" id="docs"><div class="eyebrow">03 &nbsp; / &nbsp; SETUP GUIDE</div><h2>一步一步，<span>完成配置。</span></h2>
+<div class="manual"><aside><strong>配置手册</strong><a href="#install">01　下载与运行</a><a href="#onebot">02　登录 OneBot</a><a href="#access">03　主人与白名单</a><a href="#api">04　模型 API</a><a href="#agent">05　Agent 与 MCP</a><a href="#control">06　行为与授权</a><a href="#verify">07　测试与维护</a><a href="#faq">08　常见问题</a></aside>
+<div class="steps">
+<article id="install"><h3>01　下载与运行</h3>
+<p>准备 Windows 10 / 11 x64、自己的 QQ 账号和支持正向 WebSocket 的 OneBot v11 客户端。还需要模型服务或支持 MCP 的本机 Agent，任选一种。</p>
+<ol><li>从 <a href="#download">下载区</a> 获取 <code>QQ-2-GPT.exe</code>。无需另装 Flutter、Node.js 或 npm。首次启动会解压运行文件，建议预留 1 GB 可用空间。</li>
+<li>在下载目录打开 PowerShell，执行下面的命令，将输出与下载区 SHA-256 核对。此版本未签名，若来源不明或校验不一致，请勿运行。</li></ol>
+<pre>Get-FileHash .\QQ-2-GPT.exe -Algorithm SHA256</pre>
+<p>双击 EXE，等待「本地服务运行中」。默认端口为 <code>8000</code>，程序不会启动本地模型。自动回复默认关闭。</p>
+<div class="tip">桌面程序不包含 QQ、NapCat 或模型。不要同时运行旧版启动脚本和 EXE，避免同一账号重复回复。</div></article>
+<article id="onebot"><h3>02　登录 OneBot</h3><p>在 <a href="https://napneko.github.io/">NapCat 官方文档 ↗</a> 核对支持的版本和安装方式。已有其他兼容客户端时，直接使用其正向 WebSocket 服务。</p>
+<ol><li>使用自包含版时，打开「服务概览 → 启动 / 配置 NapCat」。选择自己信任的本地目录，里面应有 <code>node.exe</code>、<code>index.js</code> 和 <code>napcat</code> 子目录。</li><li>填机器人 QQ 尝试快捷登录，或留空。按需开启「随桌面服务启动」，点「保存并启动」。需扫码时点「查看登录画面」，用手机 QQ 扫码并确认。其他安装方式请在客户端中登录。</li>
+<li>在 OneBot 客户端的网络配置中启用 <b>WebSocket 服务器（正向）</b>，本机监听地址设为 <code>127.0.0.1</code>，示例端口 <code>3001</code>，设置独立的访问密钥。</li><li>回到桌面「连接设置」，填入下方示例地址及相同的 OneBot 密钥，点击「保存并重新启动」，等待状态变成「已连接」。</li></ol>
+<pre>ws://127.0.0.1:3001/</pre>
+<div class="tip">3001 是连接 QQ 的端口，8000 是桌面服务端口。NapCat 管理密码、OneBot 密钥和模型 API Key 分别用于不同服务。</div>
+<button class="illustration" data-img="nap">查看 NapCat 联动设置 ↗</button></article>
+<article id="access"><h3>03　主人与白名单</h3><p>在「主人与白名单」填入自己的主人 QQ 号。使用另一个账号作为机器人。多个号码用英文逗号分隔，点击右上角保存。</p>
+<dl><dt>主人 QQ</dt><dd>允许私聊，并可请求已授权的操作。请核对号码。</dd><dt>私聊白名单</dt><dd>填允许私聊的其他 QQ 号。留空只允许主人。</dd><dt>群聊白名单</dt><dd>填群号，留空不开放群聊。建议先只加一个测试群。</dd></dl>
+<p>避免使用代表全部放行的 <code>*</code>。接下来可走模型 API 或本机 Agent 两条路径，不需要同时配置。</p><button class="illustration" data-img="policy">查看白名单示例 ↗</button></article>
+<article id="api"><h3>04　路径 A · 模型 API</h3>
+<ol><li>打开「模型与回复」。选择 OpenAI 兼容接口或 Ollama。填服务商提供的基础地址和完整模型名；基础地址通常包含 <code>/v1</code>，不要附加 <code>/chat/completions</code>。本地 Ollama 需自行启动并准备好模型。</li><li>兼容接口按需填写 API Key，点「测试连接」。换地址时请重新填写密钥。测试读取模型列表，实际回复仍需发送测试消息确认。</li><li>填写人设，打开「内置模型自动回复」。希望模型回复主人时，关闭「主人私聊交给 Agent」。按需开启图片理解与分段回复，图片处理可能产生额外费用。</li><li>群聊建议先选「仅 @」，也可选关闭、关键词或 @、选择性回复、全部回复。选择性回复会跳过部分闲聊。点击保存。</li></ol>
+<p>可以先用这段人设。</p><pre>你是小青。用简体中文回答，先说结论，再给出一个具体建议。不清楚的事先询问，不猜测个人信息。</pre>
+<button class="illustration" data-img="model">查看模型配置 ↗</button> <button class="illustration" data-img="group">查看群聊设置 ↗</button></article>
+<article id="agent"><h3>05　路径 B · Agent 与 MCP</h3>
+<p>想用 Codex 或 Trae 直接回复时，保持桌面程序运行。打开「Agent 接入 → 复制接入提示词」，发给<b>同一台 Windows 电脑</b>上的可信客户端。程序会根据当前安装版本生成路径，提示词不含个人令牌。</p>
+<dl><dt>Codex</dt><dd>也可以点「写入 Codex 配置」，确认目标路径。程序会备份已有文件，再写入或更新 qq2gpt，之后重载客户端。</dd><dt>Trae</dt><dd>点击「复制 Trae JSON」，在客户端 MCP 设置中合并 qq2gpt 节点，保留其他服务。保存后重载。</dd></dl>
+<p>确认工具列表出现以下四项。让 Agent 读取配置和身份，再开始持续监听。</p>
+<pre>get_agent_context
+whoami
+agent_wait
+send_text</pre>
+<p>第一次调用 <code>agent_wait</code> 获取游标，后续每次使用新 cursor 续听。不要用只面向主人私聊的 <code>owner_wait</code> 接管群聊。只运行一个监听循环，客户端需支持连续调用工具。</p>
+<p>停止时在 Agent 客户端明确要求结束接管并释放监听。内置自动回复若已开启，会在接管结束后恢复。要完全静默，还需关闭内置回复和不需要的主人指令。</p>
+<button class="illustration" data-img="agent">查看 Agent 接入页 ↗</button></article>
+<article id="control"><h3>06　行为与授权</h3>
+<p>「行为控制」可以搜索具体行为或工具，按组筛选并修改开关。保存后检查关联功能，尤其是 <code>send_text</code> 和 <code>agent_wait</code>。关闭单一入口不能保证其他同类入口都关闭。</p>
+<p>基础包提供 59 个工具。需要额外动作时，可在「服务概览 → 安装扩展」确认安装。程序从 npm 获取 <code>@snowluma/mcp 2.4.2</code>，核对完整性后只提取动作目录。服务将重启，需要重新连接 Agent。扩展后默认 269 项，实际可用性取决于客户端和权限。</p>
+<div class="tip">该版本已由上游标记弃用。扩展目录适用于个人非商业用途，请先阅读 <a href="https://github.com/TomyJan/SnowLuma/blob/main/LICENSE">上游许可 ↗</a>。不需要扩展时可跳过。</div>
+<p>「操作权限」默认关闭。电脑操作限主人好友私聊和预设动作，不能执行任意命令。发布说说前核对正文与可见范围。两类操作都需要主人另行确认。只向可信 Agent 开放必要工具，不要分享管理员令牌。</p>
+<button class="illustration" data-img="permissions">查看权限设置 ↗</button></article>
+<article id="verify"><h3>07　测试与维护</h3>
+<p>启用主人指令后，用主人账号私聊机器人。随后在白名单测试群中真实 @ 机器人提问一次。在「最近消息」检查是否只回复一次、是否发回原群。</p>
+<dl><dt><code>/state</code></dt><dd>查看连接、回复和模型状态。</dd><dt><code>/log 5</code></dt><dd>读取最近 5 条运行摘要，可选 1–20。</dd><dt><code>/reset</code></dt><dd>清空当前主人私聊的内置模型上下文。</dd><dt><code>/help</code></dt><dd>查看支持的本地指令。</dd></dl>
+<p>升级前停止服务，备份下方目录。新版本首次启动后检查设置并重新生成 MCP 路径。关闭桌面窗口会停止本程序的服务，独立的 QQ 客户端仍会运行。</p><pre>%LOCALAPPDATA%\QQ2GPT\profile</pre>
+<p>目录可能包含密钥、账号和图库。仅在本机妥善保管。使用外部模型时，参与回复的消息与获准处理的图片可能发送给对应服务。</p>
+<button class="illustration" data-img="messages">查看模拟会话 ↗</button></article>
+<article id="faq"><h3>08　常见问题</h3>
+<details open><summary>OneBot 未连接，无法登录？</summary><p>检查 NapCat 是否在运行以及 QQ 登录是否完成。联动仅适用于自包含版。没有新二维码时查看客户端登录窗口。确认正向 WebSocket 已启用，端口和密钥与桌面端一致。如果端口已被其他程序占用，请在两端同步换端口。</p></details>
+<details><summary>私聊能回，群聊没有反应？</summary><p>确认填的是群号，群聊开关和群回复模式已开启。仅 @ 模式必须使用 QQ 的真实提及。检查「行为控制」中的群聊入口，Agent 应使用 agent_wait。同一时间不要运行多个接管客户端。</p></details>
+<details><summary>模型测试成功，为什么没有回复？</summary><p>检查模型名和服务额度、自动回复开关、主人私聊接管设置以及白名单。模型列表接口和实际聊天接口可能有不同权限。开启主人指令后用 /state 和 /log 辅助排查。</p></details>
+<details><summary>Agent 只报告初始化完成？</summary><p>使用桌面版生成的完整提示词，确认客户端能持续调用工具。检查 MCP 工具和监听状态，释放旧会话后再接管。客户端不支持持续调用时，可改用内置模型回复。</p></details>
+<details><summary>升级 EXE 后，旧的 MCP 配置失效？</summary><p>每个安装包解压在独立版本目录。重新复制 JSON 或 TOML，或者更新 Codex 配置，再重新加载 MCP 服务。不要把包含本地路径的配置发到公开渠道。</p></details></article>
+</div></div></section>
+<section id="download" class="block"><div class="wrap end reveal"><div class="eyebrow">04 &nbsp; / &nbsp; DOWNLOAD</div><h2>准备好<span>第一条回复。</span></h2>
+<p>v0.3.0 &nbsp; · &nbsp; Windows x64 &nbsp; · &nbsp; 53.9 MiB &nbsp; · &nbsp; 未签名</p>
+<div class="actions"><a class="btn primary download" href="https://github.com/BLxieFox/QQ-2-GPT/releases/download/v0.3.0/QQ-2-GPT.exe">下载 QQ-2-GPT.exe ↓</a><a class="btn" href="https://github.com/BLxieFox/QQ-2-GPT/releases/tag/v0.3.0">GitHub Release ↗</a></div>
+<pre>SHA-256   b1e26d1a243b223931767e0f365a7a7494c0eb3953ba8ff5d97946b069331cbf</pre></div></section>
+</main><footer><div class="wrap"><a class="logo" href="#top"><img src="mark.svg" width="28" alt="">QQ-2-GPT</a><p>独立社区项目，与腾讯、OpenAI、NapCat 和 SnowLuma 无隶属关系。<br>仅用于有权操作的账号与会话。自动化操作可能触发平台限制。</p><a href="https://github.com/BLxieFox/QQ-2-GPT/tree/desktop/flutter-windows">桌面版源码 ↗</a><a href="#top">返回顶部 ↑</a></div></footer>
+<dialog id="viewer"><button aria-label="关闭预览">×</button><img alt="配置示例"></dialog>
+<script src="app.js"></script></body></html>
