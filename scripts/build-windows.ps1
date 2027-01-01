@@ -32,7 +32,7 @@ if (!$crt) {throw 'Visual C++ redistributable missing'}
 Copy-Item "$($crt.FullName)\*.dll" $bundle
 New-Item -ItemType Directory "$runtime\scripts","$runtime\examples","$runtime\dist" | Out-Null
 Copy-Item package.json,package-lock.json,LICENSE,.env.example $runtime
-Copy-Item scripts/local.mjs,scripts/desktop.mjs,scripts/mcp-desktop.mjs,scripts/agent-call.mjs "$runtime\scripts"
+Copy-Item scripts/install-catalog.mjs,scripts/local.mjs,scripts/desktop.mjs,scripts/mcp-desktop.mjs,scripts/agent-call.mjs "$runtime\scripts"
 
 Copy-Item examples/ai-bridge.mjs "$runtime\examples"
 foreach ($file in (Get-ChildItem src -Recurse -Filter *.ts)) {
@@ -49,6 +49,10 @@ Assert-CommandSuccess
 Set-Location $runtime
 npm.cmd ci --omit=dev --ignore-scripts --prefer-offline --no-audit --no-fund
 Assert-CommandSuccess
+# Only ship the independent bridge. The optional catalog is acquired by its end user.
+$optional = Join-Path $runtime 'node_modules\@snowluma'
+if ((Resolve-Path $optional).Path -ne "$Work\bundle\runtime\node_modules\@snowluma") {throw 'Invalid staging path'}
+Move-Item -LiteralPath $optional -Destination "$Work\excluded-catalog"
 Set-Location $root
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::CreateFromDirectory($bundle, "$Work\bundle.zip")

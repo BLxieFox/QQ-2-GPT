@@ -78,6 +78,7 @@ function describe(a: ActionDoc): string {
  */
 export function loadCatalog(): ActionDoc[] {
   if (process.env.QQ_CATALOG_FILE) return JSON.parse(readFileSync(process.env.QQ_CATALOG_FILE, 'utf8')) as ActionDoc[];
+  if (process.env.QQ2GPT_DESKTOP === '1') return [];
   return require('@snowluma/mcp/dist/generated/catalog.js').ACTIONS as ActionDoc[];
 }
 

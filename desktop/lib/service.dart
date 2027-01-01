@@ -12,6 +12,15 @@ class Service {
   String url = 'ws://127.0.0.1:3001/';
   String _token = '';
   bool configured = false;
+  bool extended = false;
+  Future<bool> installCatalog() async {
+    final r = await Process.run('$root/node.exe', [
+      'scripts/install-catalog.mjs',
+      home,
+    ], workingDirectory: root);
+    return r.exitCode == 0;
+  }
+
   bool get running => child != null && _token.isNotEmpty;
   String get base => 'http://127.0.0.1:$port';
   void Function()? onExit;
@@ -19,6 +28,8 @@ class Service {
   Future<void> start([Map<String, dynamic> config = const {}]) async {
     await stop();
     await Directory('$home/ai-images').create(recursive: true);
+    final catalog = '$home/catalog-2.4.2.json';
+    extended = await File(catalog).exists();
     final env = Platform.environment;
     final p = await Process.start(
       '$root/node.exe',
@@ -42,6 +53,7 @@ class Service {
           'CODEX_CONFIG',
         ])
           if (env[k] != null) k: env[k]!,
+        if (extended) 'QQ_CATALOG_FILE': catalog,
         'QQ2GPT_ENV_FILE': '$home/.env',
         'QQ2GPT_IMAGE_DIR': '$home/ai-images',
         'QQ2GPT_DESKTOP': '1',
@@ -176,7 +188,7 @@ Future<void> smokeTest() async {
       throw StateError(stage);
     stage = 'tools';
     final count = (await service.request('tools'))['tools'].length;
-    if (count < 100) throw StateError(stage);
+    if (count < 20) throw StateError(stage);
     stage = 'save';
     await service.request(
       'behaviors',

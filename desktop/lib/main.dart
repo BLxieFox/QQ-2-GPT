@@ -329,6 +329,27 @@ class _DashboardState extends State<Dashboard> {
     }
   }
 
+  Future<void> installCatalog() async {
+    if (!await confirm(
+          context,
+          '将从 npm 下载 @snowluma/mcp 2.4.2，校验后仅读取动作目录。适用于个人非商业用途，许可见 github.com/TomyJan/SnowLuma/blob/main/LICENSE。安装后本地服务将重启，请重新连接 Agent。',
+        ) ||
+        !mounted)
+      return;
+    setState(() => busy = true);
+    bool ok = false;
+    try {
+      ok = await svc.installCatalog();
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() => busy = false);
+    if (ok) {
+      await change();
+    } else {
+      setState(() => error = '扩展目录安装失败，请检查 npm 网络连接。核心功能仍可使用。');
+    }
+  }
+
   Future<void> login() async {
     if (status?['connection']['connected'] != true &&
         local.directory.isNotEmpty) {
@@ -518,6 +539,19 @@ class _DashboardState extends State<Dashboard> {
                 ),
               ],
             ),
+            if (active)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.extension_outlined),
+                title: Text(svc.extended ? '扩展目录已安装' : '扩展工具目录（可选）'),
+                subtitle: const Text('主动戳一戳、空间等额外动作依赖扩展目录和客户端支持。'),
+                trailing: svc.extended
+                    ? null
+                    : OutlinedButton(
+                        onPressed: busy ? null : installCatalog,
+                        child: const Text('安装扩展'),
+                      ),
+              ),
             if (active && !connected && napNote.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 10),

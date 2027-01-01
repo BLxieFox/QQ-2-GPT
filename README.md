@@ -1,5 +1,7 @@
 # QQ-2-GPT
 
+[产品主页与使用教程](https://blxiefox.github.io/QQ-2-GPT/) · [下载 Windows 版](https://github.com/BLxieFox/QQ-2-GPT/releases/latest)
+
 本分支提供 [Flutter Windows 单文件版与构建指南](desktop/README.md)。EXE 使用原生侧栏管理所有设置，打开「Agent 接入」即可复制接入提示词、Trae JSON 或 Codex TOML。下文 WebUI 和源码版提示词适用于独立运行的 Node 服务。
 
 **简体中文** | [English](README.en.md)
