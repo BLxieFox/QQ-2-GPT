@@ -1,5 +1,7 @@
 # QQ-2-GPT
 
+本分支提供 [Flutter Windows 单文件版与构建指南](desktop/README.md)。
+
 **简体中文** | [English](README.en.md)
 
 让 GPT、Claude 或其他 AI 通过 **MCP** 或 **普通 JSON HTTP API** 收发你**自己的 QQ** 消息：文字、图片、语音、视频、文件都能收发；支持**主人 QQ 识别**和**用户 / 群白名单**。

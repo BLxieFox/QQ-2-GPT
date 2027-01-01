@@ -85,7 +85,7 @@ function codexSnippets(token: string, base: string) {
     '# ---- qq2gpt: QQ tools for Codex (stdio MCP, starts its own server) ----',
     '[mcp_servers.qq2gpt]',
     `command = ${tomlString(toPosix(process.execPath))}`,
-    `args = ["--env-file-if-exists=${toPosix(path.join(projectRoot, '.env'))}", ${tomlString(toPosix(path.join(projectRoot, 'dist', 'index.js')))}]`,
+    `args = ["--env-file-if-exists=${toPosix(envFilePath())}", ${tomlString(toPosix(path.join(projectRoot, 'dist', 'index.js')))}]`,
   ].join('\n');
   return { httpSnippet, stdioSnippet };
 }

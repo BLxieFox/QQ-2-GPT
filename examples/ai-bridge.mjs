@@ -44,7 +44,7 @@ import { parseEnv } from 'node:util';
 import { pathToFileURL } from 'node:url';
 
 const configFile = process.env.QQ2GPT_ENV_FILE || new URL('../.env', import.meta.url);
-const library = new URL('../ai-images/', import.meta.url);
+const library = process.env.QQ2GPT_IMAGE_DIR ? pathToFileURL(process.env.QQ2GPT_IMAGE_DIR + '/') : new URL('../ai-images/', import.meta.url);
 function configuration(env) {
 
 return {
