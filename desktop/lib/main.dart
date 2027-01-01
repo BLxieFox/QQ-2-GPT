@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'service.dart';
+import 'napcat.dart';
 import 'settings.dart';
 
 Future<void> main(List<String> args) async {
@@ -120,6 +121,7 @@ class _DashboardState extends State<Dashboard> {
                 }
               : {},
         );
+        if (mounted && !svc.test) await startNap();
         keyField.clear();
         clear = false;
       }
@@ -237,7 +239,135 @@ class _DashboardState extends State<Dashboard> {
     );
   }
 
+  NapCat local = const NapCat();
+  bool launching = false;
+  String napNote = '';
+  Future<void> startNap({bool configure = false}) async {
+    if (launching || !mounted) return;
+    setState(() => launching = true);
+    try {
+      local = await NapCat.read(svc.home);
+      if (configure && mounted) {
+        String dir = local.directory, number = local.account;
+        bool auto = local.auto;
+        final next = await showDialog<NapCat>(
+          context: context,
+          builder: (ctx) => StatefulBuilder(
+            builder: (ctx, update) => AlertDialog(
+              title: const Text('启动本机 NapCat'),
+              content: SizedBox(
+                width: 470,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        '仅选择自己信任的 NapCat 自包含版目录。保存后将运行其中的 node.exe 和 index.js。关闭桌面服务不会结束外部 QQ 客户端。',
+                      ),
+                      const SizedBox(height: 18),
+                      TextFormField(
+                        initialValue: dir,
+                        onChanged: (v) => dir = v.trim(),
+                        decoration: const InputDecoration(
+                          labelText: '包含 napcat.bat 的文件夹',
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        initialValue: number,
+                        obscureText: true,
+                        onChanged: (v) => number = v.trim(),
+                        decoration: const InputDecoration(
+                          labelText: '快捷登录的机器人 QQ（留空扫码）',
+                        ),
+                      ),
+                      SwitchListTile(
+                        title: const Text('随桌面服务启动'),
+                        contentPadding: EdgeInsets.zero,
+                        value: auto,
+                        onChanged: (v) => update(() => auto = v),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('取消'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, const NapCat()),
+                  child: const Text('解除联动'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(
+                    ctx,
+                    NapCat(directory: dir, account: number, auto: auto),
+                  ),
+                  child: const Text('保存并启动'),
+                ),
+              ],
+            ),
+          ),
+        );
+        if (next == null) return;
+        await next.save(svc.home);
+        local = next;
+        if (local.directory.isEmpty) {
+          napNote = '已解除 NapCat 联动。';
+          return;
+        }
+      }
+      if (configure || local.auto) napNote = await local.start(svc.url);
+    } on FormatException catch (e) {
+      napNote = e.message;
+    } catch (_) {
+      napNote = '启动失败，请检查 NapCat 目录、配置文件和运行权限。';
+    } finally {
+      if (mounted) setState(() => launching = false);
+    }
+  }
+
   Future<void> login() async {
+    if (status?['connection']['connected'] != true &&
+        local.directory.isNotEmpty) {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('手机 QQ 扫码登录'),
+          content: StreamBuilder(
+            stream: Stream.periodic(
+              const Duration(seconds: 1),
+              (i) => i,
+            ).asyncMap((_) => local.qr()),
+            builder: (context, snapshot) {
+              if (status?['connection']['connected'] == true)
+                return const Text('OneBot 已连接，可以关闭此窗口。');
+              final bytes = snapshot.data;
+              if (bytes == null)
+                return const Text(
+                  '等待 NapCat 生成二维码。若长时间未显示，请检查登录状态、OneBot 端口及密钥。',
+                );
+              return Image.memory(
+                bytes,
+                width: 280,
+                height: 280,
+                gaplessPlayback: true,
+                errorBuilder: (_, e, s) => const Text('二维码正在更新…'),
+              );
+            },
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('关闭'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
     try {
       final response = await svc.request(
         'call',
@@ -370,6 +500,12 @@ class _DashboardState extends State<Dashboard> {
                   child: const Text('停止服务'),
                 ),
                 OutlinedButton(
+                  onPressed: active && !busy && !launching
+                      ? () => startNap(configure: true)
+                      : null,
+                  child: const Text('启动 / 配置 NapCat'),
+                ),
+                OutlinedButton(
                   onPressed: active && !busy ? login : null,
                   child: const Text('查看登录画面'),
                 ),
@@ -382,6 +518,11 @@ class _DashboardState extends State<Dashboard> {
                 ),
               ],
             ),
+            if (active && !connected && napNote.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(napNote),
+              ),
             if (error.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
@@ -451,7 +592,7 @@ class _DashboardState extends State<Dashboard> {
             ),
             const SizedBox(height: 18),
             const Text(
-              '请先启动 OneBot 客户端并登录 QQ。再从左侧设置白名单、模型或 Agent 接入。关闭此窗口会停止本程序启动的服务。',
+              '可配置本机 NapCat 联动，或启动其他 OneBot 客户端登录 QQ。再从左侧设置白名单、模型或 Agent 接入。关闭此窗口会停止本程序启动的服务。',
               style: TextStyle(color: Colors.blueGrey, height: 1.6),
             ),
           ],

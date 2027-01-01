@@ -6,7 +6,7 @@ import 'package:qq2gpt_desktop/main.dart';
 import 'package:qq2gpt_desktop/service.dart';
 
 class MockService extends Service {
-  MockService() : super('unused');
+  MockService() : super('unused', test: true);
   @override
   String get root =>
       'D:/Private User/QQ2GPT/versions/0123456789ABCDEF01234567/runtime';
