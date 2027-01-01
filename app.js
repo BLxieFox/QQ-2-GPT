@@ -1,6 +1,7 @@
 const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
 const root=document.documentElement, movie=$('#guide'), orbit=$('#orb'), hero=$('.hero'), visual=$('.visual'), intro=$('.intro');
 let reduced=matchMedia('(prefers-reduced-motion: reduce)').matches, staticMode=reduced||navigator.connection?.saveData===true;
+let followY=window.scrollY,prevTime=0;
 let heroVisible=true, animation=0,px=0,py=0,dx=0,dy=0;
 const canv=$('#sky'),ctx=canv.getContext('2d');
 const dots=Array.from({length:125},()=>[Math.random(),Math.random(),.25+Math.random()*.75]);
@@ -8,8 +9,12 @@ function resize(){canv.width=hero.clientWidth;canv.height=hero.clientHeight}
 resize();window.addEventListener('resize',resize);
 function tick(now){
  const w=canv.width,h=canv.height;
- px+=(dx-px)*.055;py+=(dy-py)*.055;
- const s=window.scrollY,wide=w>760;
+ const dt=prevTime?Math.min(65,now-prevTime):16;
+ prevTime=now;
+ const damping=1-Math.exp(-dt/116);
+ px+=(dx-px)*damping;py+=(dy-py)*damping;
+ followY+=(window.scrollY-followY)*(1-Math.exp(-dt/90));
+ const s=followY,wide=w>760;
  visual.style.transform=(wide?'translate(-50%,-48%) ':'')+'translate3d('+px*34+'px,'+(py*28+s*(wide?.21:.09))+'px,0) rotate('+(-px*4+s*.009)+'deg)';
  intro.style.transform='translate3d('+(-px*5)+'px,'+s*(wide?.095:.04)+'px,0)';
  ctx.clearRect(0,0,w,h);
@@ -24,6 +29,7 @@ function animate(){
  root.classList.toggle('static',staticMode);
  $('#motion').textContent=staticMode?'开启动效 ▷':'暂停动效 Ⅱ';
  if(staticMode||document.hidden||!heroVisible){orbit.pause();return}
+ followY=window.scrollY;prevTime=0;
  orbit.muted=true;orbit.play().catch(()=>{});animation=requestAnimationFrame(tick)
 }
 $('#motion').onclick=()=>{staticMode=!staticMode;animate()};
