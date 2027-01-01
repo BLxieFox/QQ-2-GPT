@@ -1,0 +1,14 @@
+**
+!package.json
+!package-lock.json
+!tsconfig.json
+!src/
+!src/**
+!assets/
+!assets/webui.html
+!docker/
+!docker/**
+!examples/
+!examples/ai-bridge.mjs
+**/.env*
+**/*.log

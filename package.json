@@ -1,0 +1,43 @@
+{
+  "name": "qq2gpt",
+  "version": "0.2.0",
+  "description": "MCP + JSON API bridge for your own QQ account: send/receive text, images, voice, video and files with owner QQ recognition, user/group whitelists, and 260 tools for messages, groups, files and QQ空间 (Qzone)",
+  "type": "module",
+  "bin": {
+    "qq2gpt": "dist/index.js"
+  },
+  "main": "dist/index.js",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node --env-file-if-exists=.env dist/index.js",
+    "serve": "node --env-file-if-exists=.env dist/index.js serve",
+    "bridge": "node --env-file-if-exists=.env examples/ai-bridge.mjs",
+    "test": "npm run build && node --test dist/test/*.test.js",
+    "setup": "node scripts/local.mjs setup",
+    "local": "node scripts/local.mjs start",
+    "panel": "node scripts/local.mjs panel"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@snowluma/mcp": "2.4.2",
+    "ws": "^8.23.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/ws": "^8.18.2",
+    "typescript": "^7.0.2"
+  },
+  "keywords": [
+    "mcp",
+    "qq",
+    "qzone",
+    "onebot",
+    "snowluma",
+    "model-context-protocol"
+  ],
+  "private": true
+}
