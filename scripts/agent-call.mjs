@@ -7,7 +7,7 @@ const allowed = new Set(['assistant_action', 'get_agent_context', 'whoami', 'age
 async function call() {
   const name = process.argv[2];
   if (!allowed.has(name)) throw new Error('Unsupported tool');
-  if (!process.env.MCP_AUTH_TOKEN) loadEnvFile(fileURLToPath(new URL('../.env', import.meta.url)));
+  if (!process.env.MCP_AUTH_TOKEN) loadEnvFile(process.env.QQ2GPT_ENV_FILE || fileURLToPath(new URL('../.env', import.meta.url)));
   const port = Number(process.env.PORT || 8000);
   if (!process.env.MCP_AUTH_TOKEN || !Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Missing local configuration');
   let json = '';

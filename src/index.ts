@@ -88,9 +88,9 @@ export async function cli(argv: string[]) {
     const port = Number(process.env.PORT || 8000);
     const host = process.env.HOST || '127.0.0.1';
     loadTools();
-    const { servePages } = await import('./remote/pages.js');
-    await startHttpServer({ host, port, token, buildServer, pages: servePages, log: (l) => console.log(`[http] ${l}`) });
-    console.log('WebUI + login page: /login/<MCP_AUTH_TOKEN>/  (QR login: /login/<MCP_AUTH_TOKEN>/login)');
+    const pages = process.env.QQ2GPT_DESKTOP === '1' ? undefined : (await import('./remote/pages.js')).servePages;
+    await startHttpServer({ host, port, token, buildServer, pages, log: (l) => console.log(`[http] ${l}`) });
+    if (pages) console.log('WebUI + login page: /login/<MCP_AUTH_TOKEN>/  (QR login: /login/<MCP_AUTH_TOKEN>/login)');
     console.log('JSON API: /api/<MCP_AUTH_TOKEN>/tools | /call | /messages | /send | /policy (or Authorization: Bearer <token> at /api/...)');
     console.log(`qq2gpt ${VERSION} listening on http://${host}:${port}/mcp (${tools.filter(enabled).length} tools)`);
     onebot.start();

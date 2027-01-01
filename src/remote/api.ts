@@ -81,7 +81,12 @@ function codexSnippets(token: string, base: string) {
     `url = ${tomlString(`${base}/mcp`)}`,
     `http_headers = { Authorization = ${tomlString(`Bearer ${token}`)} }`,
   ].join('\n');
-  const stdioSnippet = [
+  const stdioSnippet = process.env.QQ2GPT_DESKTOP === '1' ? [
+    '[mcp_servers.qq2gpt]',
+    `command = ${tomlString(toPosix(process.execPath))}`,
+    `args = [${tomlString(toPosix(path.join(projectRoot, 'scripts', 'mcp-desktop.mjs')))}]`,
+    'tool_timeout_sec = 60',
+  ].join('\n') : [
     '# ---- qq2gpt: QQ tools for Codex (stdio MCP, starts its own server) ----',
     '[mcp_servers.qq2gpt]',
     `command = ${tomlString(toPosix(process.execPath))}`,

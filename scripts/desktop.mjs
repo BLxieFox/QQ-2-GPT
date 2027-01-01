@@ -28,5 +28,6 @@ if (request.url !== undefined) {
 const env = parseEnv(readFileSync(file,'utf8'));
 const details = { url: env.ONEBOT_WS_URL, port: Number(env.PORT), configured: !!env.ONEBOT_ACCESS_TOKEN };
 console.log('CONFIG ' + JSON.stringify(details));
+process.env.QQ2GPT_DESKTOP = '1';
 process.argv[2] = 'start';
 await import('./local.mjs');

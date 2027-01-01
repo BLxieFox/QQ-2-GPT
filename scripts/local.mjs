@@ -33,7 +33,7 @@ if (action === 'panel') {
   const { cli } = await import('../dist/index.js');
   await cli(['serve']);
   if (process.env.QQ2GPT_DESKTOP === '1') console.log('READY ' + JSON.stringify({token, port}));
-  console.log('Run npm run panel in another terminal for the private WebUI link. Ctrl+C stops this process.');
+  else console.log('Run npm run panel in another terminal for the private WebUI link. Ctrl+C stops this process.');
   const { main } = await import('../examples/ai-bridge.mjs');
   await main();
 }

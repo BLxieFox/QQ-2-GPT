@@ -17,7 +17,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('本地服务已停止'), findsOneWidget);
     await tester.enterText(find.byType(EditableText).at(1), '0');
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('保存并重新启动'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('保存并重新启动'));
     await tester.pump();
     expect(find.textContaining('请检查端口'), findsOneWidget);

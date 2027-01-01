@@ -30,10 +30,10 @@ $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
 $crt = Get-ChildItem "$vs\VC\Redist\MSVC\14.*\x64\Microsoft.VC*.CRT" -Directory | Sort-Object FullName -Descending | Select-Object -First 1
 if (!$crt) {throw 'Visual C++ redistributable missing'}
 Copy-Item "$($crt.FullName)\*.dll" $bundle
-New-Item -ItemType Directory "$runtime\scripts","$runtime\assets","$runtime\examples","$runtime\dist" | Out-Null
+New-Item -ItemType Directory "$runtime\scripts","$runtime\examples","$runtime\dist" | Out-Null
 Copy-Item package.json,package-lock.json,LICENSE,.env.example $runtime
-Copy-Item scripts/local.mjs,scripts/desktop.mjs "$runtime\scripts"
-Copy-Item assets/webui.html "$runtime\assets"
+Copy-Item scripts/local.mjs,scripts/desktop.mjs,scripts/mcp-desktop.mjs,scripts/agent-call.mjs "$runtime\scripts"
+
 Copy-Item examples/ai-bridge.mjs "$runtime\examples"
 foreach ($file in (Get-ChildItem src -Recurse -Filter *.ts)) {
     $relative = $file.FullName.Substring($root.Length + 5) -replace '\.ts$','.js'

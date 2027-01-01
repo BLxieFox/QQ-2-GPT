@@ -38,6 +38,8 @@ class Service {
           'HOME',
           'SystemDrive',
           'COMSPEC',
+          'CODEX_HOME',
+          'CODEX_CONFIG',
         ])
           if (env[k] != null) k: env[k]!,
         'QQ2GPT_ENV_FILE': '$home/.env',
@@ -107,14 +109,14 @@ class Service {
     String path, {
     Object? body,
     bool auth = true,
-    bool page = false,
+    bool checkPage = false,
   }) async {
     if (!running) throw StateError('offline');
     final client = HttpClient()..findProxy = (_) => 'DIRECT';
     try {
       final uri = Uri.parse(
         base +
-            (page
+            (checkPage
                 ? '/login/' + Uri.encodeComponent(_token) + '/'
                 : '/api/' + path),
       );
@@ -125,26 +127,27 @@ class Service {
         req.headers.contentType = ContentType.json;
         req.add(utf8.encode(jsonEncode(body)));
       }
-      final response = await req.close().timeout(const Duration(seconds: 5));
+      final response = await req.close().timeout(
+        Duration(seconds: path == "ai-test" ? 15 : 6),
+      );
       final data = await utf8.decodeStream(response);
-      if (!auth) return response.statusCode;
-      if (response.statusCode != 200)
-        throw StateError('HTTP ' + response.statusCode.toString());
-      return page ? data : jsonDecode(data);
+      if (!auth || checkPage) return response.statusCode;
+      final result = jsonDecode(data);
+      if (response.statusCode != 200 || result['ok'] == false) {
+        throw ApiError(result['error']?.toString() ?? '请求失败');
+      }
+      return result;
     } finally {
       client.close(force: true);
     }
   }
 
-  Future<void> panel() async {
-    if (!running) return;
-    final win = Platform.environment['SystemRoot']!;
-    final result = await Process.run('$win/System32/rundll32.exe', [
-      'url.dll,FileProtocolHandler',
-      '$base/login/' + Uri.encodeComponent(_token) + '/',
-    ]);
-    if (result.exitCode != 0) throw StateError('无法打开浏览器');
-  }
+  String get apiToken => _token;
+}
+
+class ApiError implements Exception {
+  final String message;
+  ApiError(this.message);
 }
 
 Future<void> smokeTest() async {
@@ -160,8 +163,13 @@ Future<void> smokeTest() async {
     stage = 'auth';
     if (await service.request('settings', auth: false) != 401)
       throw StateError(stage);
-    stage = 'webui';
-    if (!(await service.request('', page: true) as String).contains('ruleSave'))
+    stage = 'no browser panel';
+    if (await service.request('', checkPage: true) != 404)
+      throw StateError(stage);
+    stage = 'MCP setup';
+    final snippet = (await service.request('codex'))['stdio_snippet'] as String;
+    if (!snippet.contains('mcp-desktop.mjs') ||
+        snippet.contains(service.apiToken))
       throw StateError(stage);
     stage = 'settings';
     if ((await service.request('settings'))['ai']['enabled'] != false)
@@ -195,7 +203,7 @@ Future<void> smokeTest() async {
     stage = 'stop';
     await service.stop();
     await report.writeAsString(
-      'PASS WebUI / API / auth / $count tools / settings / restart / stop',
+      'PASS native / MCP setup / API / auth / $count tools / settings / restart / stop',
     );
   } catch (e) {
     await report.writeAsString('FAIL $stage ${e.runtimeType}');
