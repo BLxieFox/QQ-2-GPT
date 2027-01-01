@@ -330,3 +330,10 @@ docker/                # 一体化容器的 supervisord、QQ 启动器和守护
 | get_agent_context | 合并 persona、custom、ai、reply_policy 和 policy 白名单 |
 
 首次升级需要重启已加载旧代码的 MCP 进程。HTTP 与 WebUI 共享设置。使用项目提供的 --env-file-if-exists=... 启动的 STDIO 会在每次工具调用前重读该文件，客户端显式覆盖且与启动文件不同的环境值优先。Agent 需在每批回复前调用 get_agent_context 并应用结果。不会主动推送到已打开的会话。人设会被传给调用工具的 Agent，请勿在其中填写秘密信息。
+
+### 用提示词启动实时对话
+
+
+运行新版服务并登录 OneBot 后，把 [QQ-Tools-GPT提示词.md](QQ-Tools-GPT提示词.md) 交给能在本机使用工具的 AI。它会尝试配置客户端、调用 agent_wait 并按面板规则值班。首次升级需要重新加载旧 MCP 和自动回复桥。客户端无法热加载时，scripts/agent-call.mjs 可以通过本机已运行的 HTTP 服务调用同一组聊天工具。
+
+每次 agent_wait 会取得或续期临时接管，内置桥会跳过普通聊天，保留本地管理指令。两端需使用同一项目目录和环境文件。接管标记 .env.agent-lease 仅保存随机标识。结束时传 cursor 和 stop=true；客户端中断超过 75 秒后，内置桥按原开关处理新消息。该工具需要 chat 工具集和 send_text 权限。不能让已关闭的客户端继续推理，繁忙时回复延迟取决于宿主与模型。

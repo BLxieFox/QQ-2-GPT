@@ -33,6 +33,7 @@ if (argv.has('--help') || argv.has('-h')) {
   process.exit(0);
 }
 
+import { currentListener } from '../dist/agent-live.js';
 import { defaultPersona } from '../dist/agent-settings.js';
 import { personaFrom, ownerCommand } from '../dist/commands.js';
 import { replyOptions, splitReply } from '../dist/replies.js';
@@ -330,6 +331,7 @@ async function processMessages(messages, selfQQ) {
     }
     if (!cfg.enabled || !m.chat || !accepts(m, cfg.mode, cfg.keywords)) continue;
     if (cfg.ownerAgent && m.is_owner && m.chat.startsWith('qq:')) continue;
+    if (currentListener() && !(cfg.draw && m.is_owner && m.chat.startsWith('qq:') && /^\/(画图|改图)\s/.test((m.text || '').replace(/\[图片[^\]]*\]/g, '').trim()))) continue;
     if (m.interaction === 'poke') {
       const key = m.chat + ':' + m.sender_qq;
       if (!cfg.poke || Date.now() - (pokeTimes.get(key) || 0) < 15000) continue;

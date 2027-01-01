@@ -511,3 +511,64 @@ test('agent tools share WebUI state without publishing keys, URLs or file paths'
   await save('');
   assert.equal(JSON.parse(text(await callTool('get_persona', {}))).custom, false);
 });
+
+test('agent_wait takes over, wakes on events, drains replies in order and releases', async () => {
+  const { currentListener } = await import('../agent-live.js');
+  const { onebot } = await import('../onebot.js');
+  const wait = async (args: any) => {
+    const r = await callTool('agent_wait', args);
+    assert.ok(!r.isError, text(r));
+    return JSON.parse(text(r));
+  };
+  const start = await wait({ wait_seconds: 0 });
+  assert.ok(currentListener());
+  assert.deepEqual(start.messages, []);
+  assert.ok((await callTool('agent_wait', { wait_seconds: 0 })).isError);
+  const idle = await wait({ cursor: start.cursor, wait_seconds: 1 });
+  assert.deepEqual(idle.messages, []);
+  const dm = { post_type: 'message', self_id: 99999, user_id: 10001, message_type: 'private',
+    message: [{ type: 'text', data: { text: 'hi' } }] };
+  const pending = wait({ cursor: idle.cursor, wait_seconds: 8 });
+  const t = Date.now();
+  setTimeout(() => sock!.send(JSON.stringify({ ...dm, message_id: 5001 })), 120);
+  const first = await pending;
+  assert.ok(Date.now() - t < 4000);
+  assert.equal(first.messages[0].chat, 'qq:10001');
+  const last = onebot.latestSeq();
+  const group = { ...dm, message_type: 'group', group_id: 20001 };
+  sock!.send(JSON.stringify({ ...group, message_id: 5002 }));
+  sock!.send(JSON.stringify({ ...group, message_id: 5003, message: [{ type: 'at', data: { qq: '99999' } }] }));
+  sock!.send(JSON.stringify({ ...dm, message_id: 5004, message: [{ type: 'text', data: { text: '/state' } }] }));
+  sock!.send(JSON.stringify({ post_type: 'notice', notice_type: 'notify', sub_type: 'poke', group_id: 20001,
+    self_id: 99999, user_id: 10001, target_id: 99999 }));
+  if (onebot.latestSeq() < last + 4) await onebot.waitFor(e => e._seq >= last + 4, 1000);
+  const second = await wait({ cursor: first.cursor, wait_seconds: 0 });
+  assert.equal(second.messages.length, 2);
+  assert.equal(second.messages[0].message_id, 5003);
+  assert.equal(second.messages[1].interaction, 'poke');
+  assert.deepEqual((await wait({ cursor: second.cursor, wait_seconds: 0 })).messages, []);
+  await wait({ cursor: second.cursor, stop: true });
+  assert.equal(currentListener(), undefined);
+});
+
+test('local fallback client maintains cursor between separate calls', async () => {
+  const { spawn } = await import('node:child_process');
+  const run = (args: any) => new Promise<any>((resolve, reject) => {
+    const child = spawn(process.execPath, ['scripts/agent-call.mjs', 'agent_wait'], {
+      env: { ...process.env, PORT: new URL(base).port, MCP_AUTH_TOKEN: MCP_TOKEN }, windowsHide: true,
+    });
+    let raw = '';
+    child.stdout.on('data', buf => raw += buf);
+    child.once('error', reject);
+    child.once('close', code => {
+      if (code !== 0 || raw.includes(MCP_TOKEN)) return reject(new Error('local client failure'));
+      try { resolve(JSON.parse(raw)); } catch (err) { reject(err); }
+    });
+    child.stdin.end(JSON.stringify(args));
+  });
+  const init = await run({ wait_seconds: 0 });
+  assert.ok(init.cursor);
+  const next = await run({ cursor: init.cursor, wait_seconds: 0 });
+  assert.deepEqual(next.messages, []);
+  assert.ok((await run({ cursor: next.cursor, stop: true })).stopped);
+});

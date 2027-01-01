@@ -1,7 +1,11 @@
-import { policySummary } from '../access.js';
+import { eventAllowed, policySummary } from '../access.js';
 import { defaultPersona, replySettings } from '../agent-settings.js';
-import { personaFrom } from '../commands.js';
-import { defineTool, s } from './registry.js';
+import { ownerCommand, personaFrom } from '../commands.js';
+import { beginListener, renewListener, ttl } from '../agent-live.js';
+import { compactMessage } from '../format.js';
+import { onebot, type OneBotEvent } from '../onebot.js';
+import { syncStdioSettings } from '../stdio-settings.js';
+import { defineTool, s, enabled, getTool } from './registry.js';
 
 function persona() {
   const custom = personaFrom(process.env);
@@ -30,7 +34,73 @@ function ai() {
   };
 }
 
+let session = '';
+const cooldown = new Map<string, number>();
+
+function incoming(e: OneBotEvent) {
+  const self = Number(e.self_id ?? onebot.selfId);
+  const poke = e.post_type === 'notice' && e.notice_type === 'notify' && e.sub_type === 'poke' &&
+    !!self && Number(e.target_id) === self;
+  if ((!poke && e.post_type !== 'message') || !e.user_id || Number(e.user_id) === self || !eventAllowed(e)) return;
+  const m = compactMessage(e);
+  const opts = replySettings(process.env);
+  if (ownerCommand(m.text) || (opts.draw && m.is_owner && !e.group_id && /^\/(画图|改图)\s/.test(m.text.replace(/\[图片[^\]]*\]/g, '').trim()))) return;
+  if (poke && !opts.poke) return;
+  if (e.group_id) {
+    if (opts.group_mode === 'off') return;
+    const keyword = opts.group_mode === 'keywords' && opts.keywords.toLowerCase().split(/[,，]/)
+      .some(k => k.trim() && m.text.toLowerCase().includes(k.trim()));
+    if (!poke && !m.mentioned_self && !keyword && !['all','smart'].includes(opts.group_mode)) return;
+  }
+  return { ...m, seq: e._seq, ...(poke ? { interaction: 'poke', text: '[戳了戳你]' } : {}) };
+}
+
 export function registerAgentTools() {
+  defineTool({
+    name: 'agent_wait', category: 'chat', preserveEmpty: true,
+    description: 'Explicit live takeover of eligible QQ chats. First call without cursor starts now. Repeat with returned cursor even after timeout. Built-in replies pause while active. End with cursor and stop=true.',
+    inputSchema: s.obj({ cursor: s.str('Last cursor from agent_wait'), wait_seconds: s.int('0–25; default 20'), stop: s.bool('Release this listener') }),
+    handler: async ({ cursor, wait_seconds = 20, stop = false }) => {
+      if (!Number.isInteger(wait_seconds) || wait_seconds < 0 || wait_seconds > 25) throw new Error('Invalid wait_seconds');
+      const [id, seq, extra] = String(cursor ?? '').split(':');
+      if (cursor != null && (!id || id !== session || extra !== undefined || !/^\d+$/.test(seq) || Number(seq) > onebot.latestSeq()))
+        throw new Error('无效游标，请重新初始化监听。');
+      if (stop) {
+        if (!id) throw new Error('需要当前游标');
+        renewListener(id, true);
+        session = '';
+        return { stopped: true };
+      }
+      const sender = getTool('send_text');
+      if (!sender || !enabled(sender)) throw new Error('send_text is disabled');
+      await onebot.ready();
+      if (id) renewListener(id);
+      else { session = beginListener(); cooldown.clear(); }
+      const listener = session;
+      let floor = id ? Number(seq) : onebot.latestSeq();
+      const wake = (e: OneBotEvent) => e._seq > floor && (e.post_type === 'message' || e.sub_type === 'poke');
+      if (wait_seconds && !onebot.events.some(wake)) await onebot.waitFor(wake, wait_seconds * 1000);
+      syncStdioSettings();
+      renewListener(listener);
+      const messages = [];
+      const gap = floor + 1 < (onebot.events[0]?._seq ?? floor + 1);
+      for (const event of onebot.events) {
+        if (event._seq <= floor) continue;
+        floor = event._seq;
+        const m = incoming(event);
+        if (!m) continue;
+        if (m.interaction === 'poke') {
+          const key = m.chat + ':' + m.sender_qq;
+          if (Date.now() - (cooldown.get(key) ?? 0) < 15000) continue;
+          if (cooldown.size >= 2000) cooldown.delete(cooldown.keys().next().value!);
+          cooldown.set(key, Date.now());
+        }
+        messages.push(m);
+        if (messages.length >= 10) break;
+      }
+      return { cursor: listener + ':' + floor, messages, gap, lease_seconds: ttl };
+    },
+  });
   const register = (name: string, description: string, read: () => unknown) =>
     defineTool({ name, category: 'chat', readOnly: true, preserveEmpty: true, description, inputSchema: s.obj({}),
       handler: async () => read() });

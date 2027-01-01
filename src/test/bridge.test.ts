@@ -114,3 +114,24 @@ test('persona, isolated /reset and safe operational log', async () => {
   assert.match(r.sent[1].text, /已回复私聊/);
   assert.doesNotMatch(r.sent[1].text, /private-secret|mock|小星|好的/);
 });
+
+test('active listener pauses automatic replies without disabling local commands; expired lease restores replies', async () => {
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'qq-live-'));
+  const file = path.join(dir, '.env');
+  const marker = file + '.agent-lease';
+  try {
+    fs.writeFileSync(marker, 'test-session');
+    const active = await run('all', [group, dm('/help', 2)], { QQ2GPT_ENV_FILE: file });
+    assert.equal(active.chats.length, 0);
+    assert.equal(active.sent.length, 1);
+    fs.utimesSync(marker, new Date(0), new Date(0));
+    const expired = await run('all', [group], { QQ2GPT_ENV_FILE: file });
+    assert.equal(expired.chats.length, 1);
+  } finally {
+    fs.rmSync(marker, { force: true });
+    fs.rmdirSync(dir);
+  }
+});
