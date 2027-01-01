@@ -8,6 +8,7 @@ import { eventAllowed, isOwnerQQ } from '../access.js';
 import { onebot, type OneBotEvent } from '../onebot.js';
 import { syncStdioSettings } from '../stdio-settings.js';
 import { replySettings } from '../agent-settings.js';
+import { allowed } from '../behaviors.js';
 import { defineTool, enabled, getTool, s } from './registry.js';
 
 const programs = ['计算器', '记事本', '文件管理器'];
@@ -80,7 +81,7 @@ async function approve(e: OneBotEvent) {
   pending.delete(id);
   const opts = replySettings(process.env);
   if (match[1] === '取消') return tell(id, '已取消。');
-  if (Date.now() >= task.expires || (task.kind === 'desktop' ? !opts.desktop :
+  if (Date.now() >= task.expires || (task.kind === 'desktop' ? !opts.desktop || !allowed(task.value) :
       !opts.zone_post || task.audience !== opts.zone_visibility)) return tell(id, '授权已过期或设置已改变，请重新发起。');
   available('assistant_action');
   let result: string;
@@ -140,7 +141,7 @@ export function registerAssistantActions() {
       if (kind === 'post' && /[\u200b-\u200f\u2060-\u2069\ufeff]/.test(value)) throw new Error('正文含隐藏字符，请改为普通文字');
       const label = opts.zone_visibility === 4 ? '好友可见' : '仅自己可见';
       if (kind === 'post' && opts.zone_post) available('send_qzone_msg');
-      else if (kind !== 'desktop' || !opts.desktop || !commands.includes(value)) throw new Error('权限未开启或操作未支持');
+      else if (kind !== 'desktop' || !opts.desktop || !commands.includes(value) || !allowed(value)) throw new Error('权限未开启或操作未支持');
       const old = pending.get(id);
       if (old && old.expires > Date.now()) throw new Error('已有待确认操作，请先处理或等待过期');
       const code = String(randomInt(100000, 1000000));

@@ -54,17 +54,20 @@ export const INSTRUCTIONS = [
 export function buildServer() {
   loadTools();
   const server = new Server({ name: 'qq2gpt', version: VERSION }, { capabilities: { tools: {} }, instructions: INSTRUCTIONS });
-  server.setRequestHandler(ListToolsRequestSchema, async () => ({
-    tools: tools.filter(enabled).map((t) => ({
+  server.setRequestHandler(ListToolsRequestSchema, async () => {
+    syncStdioSettings();
+    return {
+      tools: tools.filter(enabled).map((t) => ({
       name: t.name, description: t.description, inputSchema: t.inputSchema,
       annotations: { readOnlyHint: !!t.readOnly, destructiveHint: !!t.destructive, openWorldHint: true },
     })),
-  }));
+    };
+  });
   server.setRequestHandler(CallToolRequestSchema, async (req) => {
+    syncStdioSettings();
     const t = getTool(req.params.name);
     if (!t || !enabled(t)) return { isError: true, content: [{ type: 'text', text: `Unknown tool ${req.params.name}` }] };
     try {
-      syncStdioSettings();
       return render(await t.handler(req.params.arguments ?? {}), t.preserveEmpty);
     } catch (e) {
       return { isError: true, content: [{ type: 'text', text: `Error: ${e instanceof Error ? e.message : String(e)}` }] };

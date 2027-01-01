@@ -7,7 +7,7 @@ import { isGroupAllowed, isOwnerQQ, isUserAllowed, policySummary } from '../acce
 import { setTimeout as sleep } from 'node:timers/promises';
 import { ownerCommand } from '../commands.js';
 import { replyOptions, splitReply } from '../replies.js';
-import { defineTool, s } from './registry.js';
+import { defineTool, s, getTool, enabled } from './registry.js';
 
 const TARGET = s.str('Who to talk to: "qq:<QQ号>" for a friend/private chat, "group:<群号>" for a group, a bare number, or a friend remark/nickname/group name (must be unambiguous).');
 
@@ -454,6 +454,10 @@ export function registerChatTools() {
     name: 'onebot_call', category: 'raw',
     description: 'Call any OneBot v11 / extended action of the QQ runtime directly (escape hatch for anything the other tools miss). See list_actions for names.',
     inputSchema: s.obj({ action: s.str('Action name, e.g. "get_group_member_list"'), params: { type: 'object', description: 'Action parameters', additionalProperties: true }, timeout_seconds: s.int('Timeout', { default: 60 }) }, ['action']),
-    handler: async ({ action, params = {}, timeout_seconds = 60 }) => onebot.call(String(action), params, timeout_seconds * 1000),
+    handler: async ({ action, params = {}, timeout_seconds = 60 }) => {
+      const tool = getTool(String(action));
+      if (tool && !enabled(tool)) throw new Error('Action disabled');
+      return onebot.call(String(action), params, timeout_seconds * 1000);
+    },
   });
 }

@@ -1,3 +1,4 @@
+import { receive } from '../behaviors.js';
 import { eventAllowed, policySummary } from '../access.js';
 import { defaultPersona, replySettings } from '../agent-settings.js';
 import { ownerCommand, personaFrom } from '../commands.js';
@@ -29,6 +30,7 @@ function rules() {
 function ai() {
   return {
     ...replySettings(process.env),
+    blocked: (process.env.QQ_BEHAVIOR_BLOCKS || '').split(',').filter(Boolean),
     provider: (process.env.AI_PROVIDER || 'ollama').toLowerCase(),
     model: process.env.AI_MODEL || '',
   };
@@ -43,6 +45,7 @@ function incoming(e: OneBotEvent) {
     !!self && Number(e.target_id) === self;
   if ((!poke && e.post_type !== 'message') || !e.user_id || Number(e.user_id) === self || !eventAllowed(e)) return;
   const m = compactMessage(e);
+  if (!receive(m.chat, !!m.is_owner, poke)) return;
   const opts = replySettings(process.env);
   if (ownerCommand(m.text) || (opts.draw && m.is_owner && !e.group_id && /^\/(画图|改图)\s/.test(m.text.replace(/\[图片[^\]]*\]/g, '').trim()))) return;
   if (poke && !opts.poke) return;
@@ -81,6 +84,7 @@ export function registerAgentTools() {
       const wake = (e: OneBotEvent) => e._seq > floor && (e.post_type === 'message' || e.sub_type === 'poke');
       if (wait_seconds && !onebot.events.some(wake)) await onebot.waitFor(wake, wait_seconds * 1000);
       syncStdioSettings();
+      if (!enabled(getTool('agent_wait')!)) throw new Error('agent_wait disabled');
       renewListener(listener);
       const messages = [];
       const gap = floor + 1 < (onebot.events[0]?._seq ?? floor + 1);

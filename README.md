@@ -354,3 +354,9 @@ WebUI → 操作权限可分别开启下列功能，默认全部关闭。开始�
 MCP 工具 assistant_action 只接受最近 120 秒内真实入站消息的 seq。kind 取 desktop、post、feed 或 poke，value 为预设名或说说正文；不得传 Shell 命令。AI 不能通过此工具提交确认。只有支持 friend_poke、group_poke、get_qzone_feeds 和 send_qzone_msg 的 OneBot 运行时才能执行对应动作。
 
 这些开关仅约束自动回复桥和 assistant_action。原有完整 MCP、原始 OneBot 等工具具有独立权限，勿向不可信客户端提供完整 MCP 凭据。使用前检查各客户端的工具授权。未提供代管公共账号的功能。
+
+## 行为控制
+
+在控制台选择「行为控制」，搜索或按分组筛选，修改后点击「保存行为」。接收会话同时影响内置回复与 agent_wait。主人指令独立开关，确认与取消始终保留。模型主动操作仍受「操作权限」、白名单与主人确认约束。关闭模型总结后，空间内容直接返回主人。修改行为会清除当前服务待确认的操作。
+
+管理员可读 GET /api/behaviors，或 POST 同一路径提交完整的 blocked 数组，例如 {"blocked":["ai:群聊","tool:send_image"]}。空数组恢复默认。配置写入 QQ_BEHAVIOR_BLOCKS。工具开关控制具体调用入口，包括依赖该工具的 REST 操作；其他工具可能提供相同能力，尤其是 onebot_call 和通用消息接口。请勿将管理员凭据交给不受信任的客户端。环境中的只读、禁用工具和工具集限制仍然优先。

@@ -678,3 +678,17 @@ test('expired desktop approvals never execute and scoped clients cannot manage p
     await waitResult('授权已过期');
   } finally { Date.now=real; }
 });
+
+test('behavior switches filter live tool calls and reject unknown entries', async () => {
+  const url = base + '/api/' + MCP_TOKEN + '/behaviors';
+  const update = (blocked:string[]) => fetch(url,{method:'POST',body:JSON.stringify({blocked})});
+  const ids = ['ai:群聊','tool:send_text','tool:get_msg'];
+  try {
+    assert.equal((await update(ids)).status,200);
+    assert.equal((await update(['tool:unknown'])).status,400);
+    const data = await (await fetch(url)).json();
+    assert.deepEqual(data.items.filter((i:any)=>i.blocked).map((i:any)=>i.id).sort(),ids.sort());
+    assert.ok((await callTool('send_text',{target:'qq:10001',text:'test'})).isError);
+    assert.ok((await callTool('onebot_call',{action:'get_msg',params:{message_id:1}})).isError);
+  } finally { await update([]); }
+});

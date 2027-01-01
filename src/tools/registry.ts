@@ -1,4 +1,5 @@
 /* Tool registry. Every tool carries a plain JSON Schema so OneBot action schemas pass through untouched. */
+import { allowed } from '../behaviors.js';
 import { settings } from '../config.js';
 
 export type JsonSchema = { type: 'object'; properties: Record<string, any>; required?: string[]; additionalProperties?: boolean; [k: string]: any };
@@ -44,6 +45,10 @@ export const s = {
 };
 
 export function enabled(t: ToolDef): boolean {
+  return permitted(t) && allowed('tool:' + t.name);
+}
+
+export function permitted(t: ToolDef): boolean {
   if (settings.disabledTools.has(t.name)) return false;
   if (settings.readOnly && !t.readOnly) return false;
   if (settings.toolsets.size && !settings.toolsets.has(t.category) && t.category !== 'login') return false;

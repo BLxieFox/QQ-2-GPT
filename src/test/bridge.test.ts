@@ -153,3 +153,15 @@ test('bridge maps owner requests to proposals and does not let group output requ
   assert.equal(f.sent[0].text,'一条动态');
   assert.equal(f.chats.length,0);
 });
+
+test('behavior blocks suppress incoming messages, commands, pictures and model actions', async () => {
+  const dm = { ...group, chat: 'qq:2', is_owner: true };
+  const env = { QQ_BEHAVIOR_BLOCKS: '群聊,/state,生成图片,主动戳一戳', AI_POKE_SEND:'1' };
+  for (const m of [group, {...dm,text:'/state'}, {...dm,text:'/画图 天空'}]) {
+    const r = await run('all',[m],env);
+    assert.deepEqual([r.chats,r.sent,r.pictures],[[],[],[]]);
+  }
+  const r = await run('all',[dm],env,'收到[POKE]');
+  assert.equal(r.actions.length,0);
+  assert.equal(r.sent.length,1);
+});

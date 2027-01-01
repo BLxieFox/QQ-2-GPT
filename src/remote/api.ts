@@ -13,7 +13,8 @@ import { resolveTarget } from '../contacts.js';
 import { applyPolicy, isGroupAllowed, isUserAllowed, policySummary } from '../access.js';
 import { VERSION } from '../config.js';
 import { codexConfigPath, envFilePath, projectRoot, updateEnvFile } from '../env-file.js';
-import { enabled, getTool, tools } from '../tools/registry.js';
+import { behaviors, allowed } from '../behaviors.js';
+import { permitted, enabled, getTool, tools } from '../tools/registry.js';
 
 const MAX_BODY = 64 * 1024 * 1024;
 
@@ -226,6 +227,25 @@ export async function handleApi(route: string, req: http.IncomingMessage, res: h
         return true;
       }
       json(res, 200, { ok: true, policy: p, env_file: file });
+      return true;
+    }
+
+    if (route === '/behaviors' && (method === 'GET' || method === 'POST')) {
+      const items = [...behaviors.map(b => ({ ...b, locked: false, description: '' })),
+        ...tools.map(t => ({ id: 'tool:' + t.name, name: t.name,
+          group: 'MCP · ' + t.category, locked: !permitted(t), description: t.description }))];
+      if (method === 'POST') {
+        const blocked = (await readJson(req))?.blocked;
+        const ids = new Set(items.map(t => t.id));
+        if (!Array.isArray(blocked) || blocked.length > ids.size || blocked.some(id => !ids.has(id))) {
+          json(res, 400, { ok: false, error: '行为列表无效，请重新加载' }); return true;
+        }
+        const updates = { QQ_BEHAVIOR_BLOCKS: [...new Set<string>(blocked)].map(id => id.replace(/^ai:/, '')).join(',') };
+        updateEnvFile(envFilePath(), updates);
+        Object.assign(process.env, updates);
+        clearProposals();
+      }
+      json(res, 200, { ok: true, items: items.map(t => ({ ...t, blocked: !allowed(t.id.replace(/^ai:/, '')) })) });
       return true;
     }
 
