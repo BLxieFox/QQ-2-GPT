@@ -39,10 +39,10 @@ main.wrap{display:grid;grid-template-columns:188px minmax(0,1fr);align-items:sta
 .rule-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
 .rule{display:flex;gap:10px;align-items:center;border:1px solid var(--line);padding:12px;border-radius:10px;cursor:pointer}
 .rule:hover{border-color:var(--brand)}.rule small{display:block;color:var(--muted);margin-top:4px}
-.rule input[type=checkbox],.check input[type=checkbox]{appearance:none;flex:none;width:36px;height:21px;background:#8793a5;border:0;border-radius:24px;margin:0;padding:3px;cursor:pointer}
-input[type=checkbox]:is(.rule *,.check *):before{display:block;content:"";width:15px;height:15px;border-radius:50%;background:white;transition:transform .15s}
+.rule input[type=checkbox],.check input[type=checkbox]{appearance:none;box-sizing:border-box;flex:0 0 36px;width:36px;height:21px;background:#8793a5;border:0;border-radius:24px;margin:0;padding:3px;cursor:pointer}
+input[type=checkbox]:is(.rule *,.check *)::before{display:block;content:"";width:15px;height:15px;border-radius:50%;background:white;transition:transform .15s}
 .rule input[type=checkbox]:checked,.check input[type=checkbox]:checked{background:#087e70}
-input[type=checkbox]:is(.rule *,.check *):checked:before{transform:translateX(15px)}
+input[type=checkbox]:is(.rule *,.check *):checked::before{transform:translateX(15px)}
 .rule input:disabled{opacity:.45}
 #tab-behavior .bar{position:sticky;bottom:8px;z-index:5;box-shadow:0 4px 22px #15294924}
 @media(max-width:900px){
@@ -88,7 +88,6 @@ dl.kv dd{margin:0;min-width:0;word-break:break-word}
 .field textarea,.field input[type=text],.field input[type=url],.field input[type=password],.field input[type=number],.field select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;outline:none;transition:.15s}
 .field textarea:focus,.field input:focus,.field select:focus{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 18%,transparent);background:var(--card)}
 .field.check{flex-direction:row;align-items:center;gap:8px;padding-top:22px}
-.field.check input{width:16px;height:16px;accent-color:var(--brand)}
 .field.check span{font-size:13px}
 .field-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
 .hint{font-size:12px;color:var(--muted);line-height:1.55}
