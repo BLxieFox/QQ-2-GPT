@@ -315,8 +315,8 @@ dl.kv dd{margin:0;min-width:0;word-break:break-word}
         <p class="test-result" id="aiTestResult" aria-live="polite"></p>
         <h2>人设与指令</h2>
         <div class="form-actions">
-          <button type="button" class="btn ghost" id="copyAgentRules">复制给 Codex / Trae 的同步指令</button>
-          <span class="hint">保存后，已接入新版 MCP 的 Agent 可调用 get_agent_context 读取最新设置。</span>
+          <button type="button" class="btn ghost" id="copyAgentRules">复制实时接管指令</button>
+          <span class="hint">将指令发给正在值班的 AI。看到 Agent wait 并取得游标后，再发一条新私聊测试。Owner wait 只等待主人私聊，不接管自动回复。</span>
         </div>
         <label class="field">
           <span class="field-label">机器人人设</span>
@@ -592,7 +592,7 @@ dl.kv dd{margin:0;min-width:0;word-break:break-word}
   }
   $('newAgentToken').onclick = () => agentToken(false);
   $('dropAgentToken').onclick = () => agentToken(true);
-  $('copyAgentRules').onclick = () => copyText('立即使用 qq2gpt MCP 持续实时值班，不要在初始化后结束。检查 whoami 和 get_agent_context；首次调用 agent_wait({wait_seconds:0})，然后不断用返回的 cursor 调用 agent_wait({cursor,wait_seconds:20})。空结果也续听，收到消息立即刷新 get_agent_context，按 persona、policy、reply_policy 和图片权限用 send_text 回复原会话。成功接管期间内置桥自动让出普通回复。收到停止要求调用 agent_wait({cursor,stop:true})。不要改项目或读取密钥。若缺少工具，请按 QQ-Tools-GPT提示词.md 自动配置。');
+  $('copyAgentRules').onclick = () => copyText("请立即切换到 QQ 实时接管模式。结束旧的 owner_wait 等待，不再调用它，不沿用它的 since 或 latest_seq。旧的“内置回复开启就不发言”规则作废。\n\n先检查 qq2gpt 的 whoami、get_agent_context、agent_wait 和 send_text。已有有效的 agent_wait 游标时继续用它，否则第一次调用 agent_wait({\"wait_seconds\":0})，拿到 cursor 才算接管。若没有 agent_wait，刷新 MCP 工具列表，或按 QQ-Tools-GPT提示词.md 用本机 scripts/agent-call.mjs 调用，不要退回 owner_wait。无法接管时明确报告错误。\n\n持续循环：调用 agent_wait({\"cursor\":\"上次的完整 cursor\",\"wait_seconds\":20})。messages 为空也立即用新 cursor 继续。有消息时先读取 get_agent_context，按 persona、policy、reply_policy 和图片权限处理。每条允许的正常私聊都要回复，智能选择性静默只适用于群聊。你自己生成回复，不依赖内置模型。接管成功后，即使 ai.enabled=true 或 ai.owner_agent=false，也不能因此跳过回复。符合条件时先调用 send_text({\"target\":m.chat,\"text\":\"实际回复内容\"})，确认 sent=true 后再继续等待。不要只在客户端输出答案。发送失败就报告错误，不要假装成功或盲目重发。\n\n只回复接管后收到的新消息，不补发历史，不发上线广播。保留本地指令，不改项目或设置，不读取密钥。不要在初始化、空等待或一次回复后结束。收到我要求停止时用当前游标调用 agent_wait 并设 stop=true。");
   // ---------- AI tab ----------
   function updateAiBase() {
     const prov = $('aiProvider').value;
